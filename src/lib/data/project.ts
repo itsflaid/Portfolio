@@ -28,7 +28,19 @@ import {
 	siDrizzle,
 	siBetterauth,
 	siChartdotjs,
-	siCloudflarepages
+	siCloudflarepages,
+	siSqlite,
+	siPhp,
+	siPinia,
+	siSass,
+	siLeaflet,
+	siZod,
+	siModelcontextprotocol,
+	siVitest,
+	siHtml5,
+	siCss,
+	siJavascript,
+	siShadcnui
 } from 'simple-icons';
 import type { SimpleIcon } from 'simple-icons';
 import { groqIcon, inertiaIcon, nextAuthIcon, si } from './icons';
@@ -49,12 +61,22 @@ export type CaseStudyContent = {
 	solution: { en: string; id: string };
 };
 
+export type GroupId = 'developer-tools' | 'fullstack' | 'competition' | 'academic';
+
+export type ProjectGroup = { id: GroupId; title: [string, string]; desc: string };
+
+export const projectGroups: ProjectGroup[] = [
+	{ id: 'developer-tools', title: ['DEVELOPER', 'TOOLS'], desc: 'Tools for developers and AI coding agents.' },
+	{ id: 'fullstack', title: ['FULLSTACK', 'APPS'], desc: 'Complete web apps, from database to interface.' },
+	{ id: 'competition', title: ['COMPETITION', 'PROJECTS'], desc: 'Built for hackathons and olympiads.' },
+	{ id: 'academic', title: ['ACADEMIC', 'PROJECTS'], desc: 'Work from university courses.' }
+];
+
 export type Project = {
 	slug: string;
 	index: string;
 	order: number;
-	featured: boolean;
-	featuredOrder?: number;
+	group: GroupId;
 	title: string;
 	tag: string;
 	thumb: string;
@@ -70,13 +92,18 @@ export type Project = {
 	caseStudy?: CaseStudyContent;
 };
 
+const placeholderThumb = '/preview/image/kasbonin.webp';
+const loremProblem =
+	'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.';
+const loremSolution =
+	'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.';
+
 export const projects: Project[] = [
 	{
 		slug: 'devmap',
 		index: '01',
 		order: 1,
-		featured: true,
-		featuredOrder: 1,
+		group: 'developer-tools',
 		title: 'DEVMAP',
 		tag: 'Analyze once, reuse context everywhere',
 		thumb: '/preview/image/devmap.webp',
@@ -113,8 +140,8 @@ export const projects: Project[] = [
 		repo: 'https://github.com/itsflaid/devmap',
 		caseStudy: {
 			problem: {
-				en: 'While working on DevNote (Project 4), I found that my use of AI in the development process became increasingly intensive as the project grew more complex. As a result, it became harder for me to maintain a complete understanding of the codebase and how its different parts were connected. At the same time, I noticed a broader problem among developers using AI: whenever a new session starts, the AI has to rebuild its context and understanding of the project again. Some AI coding tools already provide their own approaches to preserving context, such as CLAUDE.md in Claude and indexing in Cursor, but these solutions remain tied to their respective ecosystems. This approach keeps DevMap independent from any specific AI agent or coding assistant ecosystem, allowing project context to be reused across different AI-assisted development workflows.',
-				id: 'Saat mengerjakan DevNote (Project 4), penggunaan AI dalam proses development saya mulai semakin intens seiring project yang semakin kompleks. Akibatnya, saya semakin sulit mempertahankan pemahaman menyeluruh terhadap struktur dan hubungan antarbagian codebase. Di sisi lain, saya melihat masalah yang lebih umum di kalangan developer yang menggunakan AI: setiap kali memulai sesi baru, AI perlu membangun kembali konteks dan pemahaman terhadap project yang sedang dikerjakan. Beberapa AI coding tools memang sudah memiliki pendekatan untuk menyimpan konteks, seperti CLAUDE.md pada Claude dan indexing pada Cursor, tetapi solusi tersebut masih bergantung pada ekosistem masing-masing. Dengan pendekatan ini, DevMap tidak bergantung pada satu AI agent atau ekosistem coding assistant tertentu, sehingga konteks project dapat digunakan kembali dalam berbagai workflow AI-assisted development.'
+				en: 'While working on DevNote, I found that my use of AI in the development process became increasingly intensive as the project grew more complex. As a result, it became harder for me to maintain a complete understanding of the codebase and how its different parts were connected. At the same time, I noticed a broader problem among developers using AI: whenever a new session starts, the AI has to rebuild its context and understanding of the project again. Some AI coding tools already provide their own approaches to preserving context, such as CLAUDE.md in Claude and indexing in Cursor, but these solutions remain tied to their respective ecosystems. This approach keeps DevMap independent from any specific AI agent or coding assistant ecosystem, allowing project context to be reused across different AI-assisted development workflows.',
+				id: 'Saat mengerjakan DevNote, penggunaan AI dalam proses development saya mulai semakin intens seiring project yang semakin kompleks. Akibatnya, saya semakin sulit mempertahankan pemahaman menyeluruh terhadap struktur dan hubungan antarbagian codebase. Di sisi lain, saya melihat masalah yang lebih umum di kalangan developer yang menggunakan AI: setiap kali memulai sesi baru, AI perlu membangun kembali konteks dan pemahaman terhadap project yang sedang dikerjakan. Beberapa AI coding tools memang sudah memiliki pendekatan untuk menyimpan konteks, seperti CLAUDE.md pada Claude dan indexing pada Cursor, tetapi solusi tersebut masih bergantung pada ekosistem masing-masing. Dengan pendekatan ini, DevMap tidak bergantung pada satu AI agent atau ekosistem coding assistant tertentu, sehingga konteks project dapat digunakan kembali dalam berbagai workflow AI-assisted development.'
 			},
 			solution: {
 				en: 'DevMap was created as a tool to help developers and AI understand a codebase without having to rebuild its context from scratch. DevMap uses static analysis to analyze the project structure, relationships between files, dependencies, and key components within the codebase. The analysis is then transformed into reusable context that can be used by both AI agents and developers. This approach keeps DevMap independent from any specific AI agent or platform, allowing project context to be reused across different AI-assisted development workflows.',
@@ -124,9 +151,9 @@ export const projects: Project[] = [
 	},
 	{
 		slug: 'devnote',
-		index: '04',
-		order: 4,
-		featured: false,
+		index: '05',
+		order: 5,
+		group: 'fullstack',
 		title: 'DEVNOTE',
 		tag: 'A platform for developers to manage and organize code, snippets, resources, and knowledge.',
 		thumb: '/preview/image/devnote.webp',
@@ -175,8 +202,8 @@ export const projects: Project[] = [
 		repo: 'https://github.com/itsflaid/devnote',
 		caseStudy: {
 			problem: {
-				en: 'While working on ChatMe (Project 3) and DailyFit (Project 5), which use similar technologies, I noticed that many parts of my development process, from project setup to specific code snippets and files, could be reused across different projects. Instead of repeatedly opening an older project just to find and copy code, I needed a dedicated place to store and manage reusable snippets, code, and files. Once that space existed, I felt something was still missing without a way to share it with others, so I added public sharing on top of it. That need grew further when a friend at university fell behind on code during a programming class — I could share code through DevNote, but once he needed several files at once, sending them one by one became impractical. Sharing multiple files also usually required a repository or pushing to GitHub first, which felt excessive just for quick sharing. That led to the need for grouping multiple files in one place and sharing them together without creating a repository or pushing to GitHub.',
-				id: 'Saat mengerjakan ChatMe (Project 3) dan DailyFit (Project 5) yang menggunakan teknologi yang serupa, saya mulai melihat bahwa banyak hal dalam development, mulai dari setup hingga potongan kode dan file tertentu, sebenarnya dapat saya gunakan kembali di project lain. Daripada harus terus membuka project sebelumnya hanya untuk mencari dan menyalin kode, saya butuh tempat khusus untuk menyimpan dan mengelola snippet, kode, maupun file yang sering digunakan kembali. Setelah tempat itu jadi, saya merasa masih kurang lengkap kalau belum bisa membagikannya ke orang lain, sehingga muncul fitur publik dan sharing. Kebutuhan itu kemudian berkembang lagi ketika ada teman kuliah yang tertinggal kode saat mata kuliah pemrograman — kode bisa saya bagikan lewat DevNote, tapi begitu dia butuh banyak file sekaligus, mengirimkannya satu per satu jadi tidak praktis. Selain itu, membagikan banyak file biasanya butuh repository atau push ke GitHub dulu, padahal untuk kebutuhan berbagi cepat itu terasa berlebihan. Dari situ muncul kebutuhan untuk mengelompokkan banyak file dalam satu tempat dan membagikannya sekaligus tanpa harus membuat repository atau push ke GitHub.'
+				en: 'While working on ChatMe and DailyFit, which use similar technologies, I noticed that many parts of my development process, from project setup to specific code snippets and files, could be reused across different projects. Instead of repeatedly opening an older project just to find and copy code, I needed a dedicated place to store and manage reusable snippets, code, and files. Once that space existed, I felt something was still missing without a way to share it with others, so I added public sharing on top of it. That need grew further when a friend at university fell behind on code during a programming class — I could share code through DevNote, but once he needed several files at once, sending them one by one became impractical. Sharing multiple files also usually required a repository or pushing to GitHub first, which felt excessive just for quick sharing. That led to the need for grouping multiple files in one place and sharing them together without creating a repository or pushing to GitHub.',
+				id: 'Saat mengerjakan ChatMe dan DailyFit yang menggunakan teknologi yang serupa, saya mulai melihat bahwa banyak hal dalam development, mulai dari setup hingga potongan kode dan file tertentu, sebenarnya dapat saya gunakan kembali di project lain. Daripada harus terus membuka project sebelumnya hanya untuk mencari dan menyalin kode, saya butuh tempat khusus untuk menyimpan dan mengelola snippet, kode, maupun file yang sering digunakan kembali. Setelah tempat itu jadi, saya merasa masih kurang lengkap kalau belum bisa membagikannya ke orang lain, sehingga muncul fitur publik dan sharing. Kebutuhan itu kemudian berkembang lagi ketika ada teman kuliah yang tertinggal kode saat mata kuliah pemrograman — kode bisa saya bagikan lewat DevNote, tapi begitu dia butuh banyak file sekaligus, mengirimkannya satu per satu jadi tidak praktis. Selain itu, membagikan banyak file biasanya butuh repository atau push ke GitHub dulu, padahal untuk kebutuhan berbagi cepat itu terasa berlebihan. Dari situ muncul kebutuhan untuk mengelompokkan banyak file dalam satu tempat dan membagikannya sekaligus tanpa harus membuat repository atau push ke GitHub.'
 			},
 			solution: {
 				en: 'DevNote is a platform for storing, managing, and reusing snippets, code, and files needed throughout development. Beyond acting as a personal code library, it includes sharing so code or files can be handed off to others directly. Workspace extends that further, grouping several files into one shareable space instead of sending them one by one. What started as a personal snippet store grew into a way to manage and share knowledge and resources across developers.',
@@ -186,10 +213,9 @@ export const projects: Project[] = [
 	},
 	{
 		slug: 'chatme',
-		index: '03',
-		order: 3,
-		featured: true,
-		featuredOrder: 3,
+		index: '04',
+		order: 4,
+		group: 'fullstack',
 		title: 'CHATME',
 		tag: 'Chat-UI-based personal notes and reminders web application',
 		thumb: '/preview/image/chatme.webp',
@@ -247,9 +273,9 @@ export const projects: Project[] = [
 	},
 	{
 		slug: 'dailyfit',
-		index: '05',
-		order: 5,
-		featured: false,
+		index: '06',
+		order: 6,
+		group: 'fullstack',
 		title: 'DAILYFIT',
 		tag: 'Simple daily home workout web application',
 		thumb: '/preview/image/dailyfit.webp',
@@ -294,7 +320,7 @@ export const projects: Project[] = [
 		repo: 'https://github.com/itsflaid/dailyfit',
 		caseStudy: {
 			problem: {
-				en: 'Like ChatMe (Project 3), this started with WhatsApp — this time for tracking a workout list. The list kept changing: swapping exercises or building a new routine meant starting a fresh list each time, and old ones just piled up with no practical way to manage routines or track progress over time. The goal was a fitness app sized to daily use, without the complexity of features that weren\u2019t actually needed.',
+				en: 'Like ChatMe, this started with WhatsApp — this time for tracking a workout list. The list kept changing: swapping exercises or building a new routine meant starting a fresh list each time, and old ones just piled up with no practical way to manage routines or track progress over time. The goal was a fitness app sized to daily use, without the complexity of features that weren\u2019t actually needed.',
 				id: 'Sama seperti ChatMe, ini berawal dari WhatsApp — kali ini untuk menyimpan daftar gerakan workout. Daftarnya sering berubah: ganti gerakan atau menyusun rutinitas baru berarti bikin daftar baru lagi, dan yang lama cuma menumpuk tanpa cara praktis untuk mengelola rutinitas atau melihat perkembangan dari waktu ke waktu. Targetnya adalah fitness app yang pas untuk kebutuhan harian, tanpa fitur kompleks yang sebenarnya tidak dipakai.'
 			},
 			solution: {
@@ -305,9 +331,9 @@ export const projects: Project[] = [
 	},
 	{
 		slug: 'mufadz-portal',
-		index: '06',
-		order: 6,
-		featured: false,
+		index: '08',
+		order: 8,
+		group: 'fullstack',
 		title: 'MUFADZ PORTAL',
 		tag: 'An all-in-one platform for Islamic services, from Quran to prayer schedule.',
 		thumb: '/preview/image/mufadz.webp',
@@ -363,9 +389,9 @@ export const projects: Project[] = [
 	},
 	{
 		slug: 'de-home-spa',
-		index: '07',
-		order: 7,
-		featured: false,
+		index: '09',
+		order: 9,
+		group: 'competition',
 		title: 'DE HOME SPA',
 		tag: 'An AI-powered home spa platform for personalized treatment recommendations and guidance.',
 		thumb: '/preview/image/de-home-spa.webp',
@@ -414,10 +440,9 @@ export const projects: Project[] = [
 	},
 	{
 		slug: 'katalyst',
-		index: '02',
-		order: 2,
-		featured: true,
-		featuredOrder: 2,
+		index: '10',
+		order: 10,
+		group: 'competition',
 		title: 'KATALYST',
 		tag: 'Pricing simulator & business analytics engine for UMKM',
 
@@ -468,9 +493,9 @@ export const projects: Project[] = [
 	},
 	{
 		slug: 'kasbonin',
-		index: '08',
-		order: 8,
-		featured: false,
+		index: '07',
+		order: 7,
+		group: 'fullstack',
 		title: 'KASBON.IN',
 		tag: 'Real-time Shared Ledger System for a family-run store',
 
@@ -487,13 +512,14 @@ export const projects: Project[] = [
 				label: 'FRONTEND',
 				items: [
 					{ name: 'Livewire', icon: si(siLivewire) },
-					{ name: 'Bootstrap', icon: si(siBootstrap) }
+					{ name: 'Tailwind CSS', icon: si(siTailwindcss) }
 				]
 			},
 			{
 				label: 'BACKEND',
 				items: [
-					{ name: 'Laravel', icon: si(siLaravel) }
+					{ name: 'Laravel', icon: si(siLaravel) },
+					{ name: 'Laravel Reverb' }
 				]
 			},
 			{
@@ -502,7 +528,7 @@ export const projects: Project[] = [
 			}
 		],
 
-		repo: 'https://github.com/itsflaid/kasbonin',
+		repo: 'https://github.com/itsflaid/kasbon.in',
 		caseStudy: {
 			problem: {
 				en: 'At my family’s store, debt records were handled in several different ways — sometimes written in a notebook, sometimes told directly to my parents, and sometimes noted in WhatsApp or ChatMe. Each method could still cause information to be missed. For example, my mother might write someone’s debt at the back of the notebook, while my father records another debt for the same person at the front without knowing about the previous entry. When someone else checks the book later, they might only look at one side and miss the other record entirely. Verbal handoffs could also be forgotten before they were written down. The same thing could happen when I noted a debt in WhatsApp or ChatMe but forgot to inform my parents. When a customer came to pay, whoever was minding the store had to search through the records manually or ask another family member to figure out what was still owed, to whom, and how much. The total often had to be calculated by hand, while details such as the item, price, who recorded it, and when it happened were not always complete. Sometimes the price was not even known when the debt was first recorded. The real problem wasn’t the lack of an app, but the lack of one shared source of truth for the whole family.',
@@ -514,11 +540,271 @@ export const projects: Project[] = [
 			}
 		}
 	},
+	{
+		slug: 'opentask',
+		index: '02',
+		order: 2,
+		group: 'developer-tools',
+		title: 'OPENTASK',
+		tag: 'Local-first coordination board for AI coding agents',
+		thumb: placeholderThumb,
+		video: '',
+		desc: 'Lets several coding agents share one task board in a repository without claiming the same task or editing the same files.',
+		techPreview: [{ name: 'TypeScript', icon: si(siTypescript) }, { name: 'Node.js', icon: si(siNodedotjs) }, { name: 'SQLite', icon: si(siSqlite) }],
+		techGroups: [
+			{
+				label: 'CLI & ENGINE',
+				items: [
+					{ name: 'TypeScript', icon: si(siTypescript) },
+					{ name: 'Node.js', icon: si(siNodedotjs) },
+					{ name: 'Commander' },
+					{ name: 'Ink' },
+					{ name: 'React', icon: si(siReact) }
+				]
+			},
+			{
+				label: 'DATABASE',
+				items: [
+					{ name: 'SQLite', icon: si(siSqlite) }
+				]
+			},
+			{
+				label: 'AGENT & TESTING',
+				items: [
+					{ name: 'MCP SDK', icon: si(siModelcontextprotocol) },
+					{ name: 'Zod', icon: si(siZod) },
+					{ name: 'Vitest', icon: si(siVitest) }
+				]
+			}
+		],
+		npm: 'https://www.npmjs.com/package/opentask',
+		repo: 'https://github.com/itsflaid/OpenTask',
+		caseStudy: {
+			problem: { en: loremProblem, id: loremProblem },
+			solution: { en: loremSolution, id: loremSolution }
+		}
+	},
+	{
+		slug: 'skillstarter',
+		index: '03',
+		order: 3,
+		group: 'developer-tools',
+		title: 'SKILLSTARTER',
+		tag: 'Package manager for agent skills',
+		thumb: placeholderThumb,
+		video: '',
+		desc: 'Pick individual skills or presets and install them into a project for Claude Code, OpenCode, Codex, or a custom folder.',
+		techPreview: [{ name: 'TypeScript', icon: si(siTypescript) }, { name: 'Node.js', icon: si(siNodedotjs) }, { name: 'Zod', icon: si(siZod) }],
+		techGroups: [
+			{
+				label: 'CLI',
+				items: [
+					{ name: 'TypeScript', icon: si(siTypescript) },
+					{ name: 'Node.js', icon: si(siNodedotjs) },
+					{ name: 'Commander' },
+					{ name: 'Clack' }
+				]
+			},
+			{
+				label: 'DATA',
+				items: [
+					{ name: 'Zod', icon: si(siZod) },
+					{ name: 'YAML' },
+					{ name: 'tar' }
+				]
+			},
+			{
+				label: 'BUILD & TESTING',
+				items: [
+					{ name: 'tsup' },
+					{ name: 'Vitest', icon: si(siVitest) }
+				]
+			}
+		],
+		repo: 'https://github.com/itsflaid/SkillStarter',
+		caseStudy: {
+			problem: { en: loremProblem, id: loremProblem },
+			solution: { en: loremSolution, id: loremSolution }
+		}
+	},
+	{
+		slug: 'sanitair',
+		index: '11',
+		order: 11,
+		group: 'competition',
+		title: 'SANITAIR',
+		tag: 'DevFest Vol. 3, ITK Balikpapan',
+		thumb: placeholderThumb,
+		video: '',
+		desc: 'A preventive health platform for early awareness of waterborne disease risk in East Kalimantan.',
+		techPreview: [{ name: 'Next.js', icon: si(siNextdotjs) }, { name: 'Prisma', icon: si(siPrisma) }, { name: 'Leaflet', icon: si(siLeaflet) }],
+		techGroups: [
+			{
+				label: 'FRAMEWORK & UI',
+				items: [
+					{ name: 'Next.js', icon: si(siNextdotjs) },
+					{ name: 'React', icon: si(siReact) },
+					{ name: 'TypeScript', icon: si(siTypescript) },
+					{ name: 'Tailwind CSS', icon: si(siTailwindcss) },
+					{ name: 'shadcn/ui', icon: si(siShadcnui) }
+				]
+			},
+			{
+				label: 'BACKEND & DATABASE',
+				items: [
+					{ name: 'NextAuth', icon: nextAuthIcon },
+					{ name: 'Prisma', icon: si(siPrisma) },
+					{ name: 'PostgreSQL', icon: si(siPostgresql) }
+				]
+			},
+			{
+				label: 'MAPS',
+				items: [
+					{ name: 'Leaflet', icon: si(siLeaflet) }
+				]
+			}
+		],
+		repo: 'https://github.com/FlaidHack/sanitair',
+		caseStudy: {
+			problem: { en: loremProblem, id: loremProblem },
+			solution: { en: loremSolution, id: loremSolution }
+		}
+	},
+	{
+		slug: 'kuesioner',
+		index: '12',
+		order: 12,
+		group: 'academic',
+		title: 'PUSAT KUESIONER',
+		tag: 'Research questionnaire hub for UINSI Samarinda students',
+		thumb: placeholderThumb,
+		video: '',
+		desc: 'One place to find student research questionnaires instead of links getting buried in group chats.',
+		techPreview: [{ name: 'Laravel', icon: si(siLaravel) }, { name: 'Bootstrap', icon: si(siBootstrap) }, { name: 'MySQL', icon: si(siMysql) }],
+		techGroups: [
+			{
+				label: 'FRONTEND',
+				items: [
+					{ name: 'Bootstrap', icon: si(siBootstrap) },
+					{ name: 'Sass', icon: si(siSass) },
+					{ name: 'Chart.js', icon: si(siChartdotjs) },
+					{ name: 'Vite', icon: si(siVite) }
+				]
+			},
+			{
+				label: 'BACKEND',
+				items: [
+					{ name: 'Laravel', icon: si(siLaravel) },
+					{ name: 'PHP', icon: si(siPhp) }
+				]
+			},
+			{
+				label: 'DATABASE',
+				items: [
+					{ name: 'MySQL', icon: si(siMysql) }
+				]
+			}
+		],
+		repo: 'https://github.com/itsflaid/sistem-informasi-pusat-kuisioner-penelitian',
+		caseStudy: {
+			problem: { en: loremProblem, id: loremProblem },
+			solution: { en: loremSolution, id: loremSolution }
+		}
+	},
+	{
+		slug: 'smart-clinic',
+		index: '13',
+		order: 13,
+		group: 'academic',
+		title: 'SMART CLINIC',
+		tag: 'Clinic reservation system',
+		thumb: placeholderThumb,
+		video: '',
+		desc: 'Patients book doctor slots while receptionists manage schedules, appointment status, and medical records.',
+		techPreview: [{ name: 'Vue 3', icon: si(siVuedotjs) }, { name: 'Laravel', icon: si(siLaravel) }, { name: 'MySQL', icon: si(siMysql) }],
+		techGroups: [
+			{
+				label: 'FRONTEND',
+				items: [
+					{ name: 'Vue 3', icon: si(siVuedotjs) },
+					{ name: 'TypeScript', icon: si(siTypescript) },
+					{ name: 'Pinia', icon: si(siPinia) },
+					{ name: 'Tailwind CSS', icon: si(siTailwindcss) },
+					{ name: 'Vite', icon: si(siVite) }
+				]
+			},
+			{
+				label: 'BACKEND',
+				items: [
+					{ name: 'Laravel', icon: si(siLaravel) },
+					{ name: 'Sanctum' }
+				]
+			},
+			{
+				label: 'DATABASE',
+				items: [
+					{ name: 'MySQL', icon: si(siMysql) }
+				]
+			},
+			{
+				label: 'TESTING',
+				items: [
+					{ name: 'Pest' },
+					{ name: 'Vitest', icon: si(siVitest) }
+				]
+			}
+		],
+		repo: 'https://github.com/itsflaid/smart-clinic-system',
+		caseStudy: {
+			problem: { en: loremProblem, id: loremProblem },
+			solution: { en: loremSolution, id: loremSolution }
+		}
+	},
+	{
+		slug: 'techgear',
+		index: '14',
+		order: 14,
+		group: 'academic',
+		title: 'TECHGEAR STORE',
+		tag: 'Online computer accessories store',
+		thumb: placeholderThumb,
+		video: '',
+		desc: 'A simple store with cart, orders, testimonials, and an admin panel for managing products.',
+		techPreview: [{ name: 'PHP', icon: si(siPhp) }, { name: 'MySQL', icon: si(siMysql) }, { name: 'JavaScript', icon: si(siJavascript) }],
+		techGroups: [
+			{
+				label: 'FRONTEND',
+				items: [
+					{ name: 'HTML', icon: si(siHtml5) },
+					{ name: 'CSS', icon: si(siCss) },
+					{ name: 'JavaScript', icon: si(siJavascript) }
+				]
+			},
+			{
+				label: 'BACKEND',
+				items: [
+					{ name: 'PHP Native', icon: si(siPhp) }
+				]
+			},
+			{
+				label: 'DATABASE',
+				items: [
+					{ name: 'MySQL', icon: si(siMysql) }
+				]
+			}
+		],
+		repo: 'https://github.com/itsflaid/techgear-store-v2',
+		caseStudy: {
+			problem: { en: loremProblem, id: loremProblem },
+			solution: { en: loremSolution, id: loremSolution }
+		}
+	},
 
 ];
 
 export const allProjects: Project[] = [...projects].sort((a, b) => a.order - b.order);
 
-export const featuredProjects: Project[] = projects
-	.filter((p) => p.featured)
-	.sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0));
+export const projectsByGroup = projectGroups.map((group) => ({
+	...group,
+	projects: allProjects.filter((p) => p.group === group.id)
+}));

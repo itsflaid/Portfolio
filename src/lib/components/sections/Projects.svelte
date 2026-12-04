@@ -2,618 +2,207 @@
   import { onMount } from "svelte";
   import { gsap } from "gsap";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
-  import { featuredProjects } from "$lib/data/project";
-  import ProjectCard from "$lib/components/ProjectCard.svelte";
-  import { registerCaseStudyClose } from "$lib/caseStudy";
-  import { registerTechModalClose } from "$lib/techModal";
+  import { projectsByGroup } from "$lib/data/project";
+  import { slideRail } from "$lib/groupRail";
 
-  let projectsEl: HTMLElement;
-  let introEl: HTMLElement;
-  let introLine1El: HTMLElement;
-  let introLine2El: HTMLElement;
-  let introCursorEl: HTMLElement;
-  let outroEl: HTMLElement;
-  let outroLine1El: HTMLElement;
-  let outroLine2El: HTMLElement;
-  let outroLinkEl: HTMLElement;
-  let activeIndex = 0;
-  let dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const PREVIEW_COUNT = 3;
 
-  let modalOpen = false;
-  let pausedPreviews = new Set<HTMLElement>();
-
-  function pausePreviews() {
-    modalOpen = true;
-    if (!projectsEl) return;
-    const pans = gsap.utils.toArray<HTMLElement>(
-      projectsEl.querySelectorAll(".media__pan"),
-    );
-    pausedPreviews.clear();
-    pans.forEach((pan) => {
-      const video = pan.querySelector("video");
-      if (!video) return;
-      if (!video.paused) pausedPreviews.add(pan);
-      video.pause();
-      pan.classList.remove("is-video");
-    });
-  }
-
-  function resumePreviews() {
-    modalOpen = false;
-    if (!projectsEl) return;
-    const pans = gsap.utils.toArray<HTMLElement>(
-      projectsEl.querySelectorAll(".media__pan"),
-    );
-    pans.forEach((pan) => {
-      const video = pan.querySelector("video");
-      if (!video) return;
-      if (pausedPreviews.has(pan)) {
-        pan.classList.add("is-video");
-        video.play().catch(() => {});
-      }
-    });
-    pausedPreviews.clear();
-  }
+  let sectionEl: HTMLElement;
 
   onMount(() => {
     gsap.registerPlugin(ScrollTrigger);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const ctx = gsap.context(() => {
+      sectionEl.querySelectorAll<HTMLElement>(".row").forEach((row, i) => {
+        slideRail(row, row.querySelector<HTMLElement>(".row__rail")!, i % 2 === 1, (rect, vh) => ({
+          enter: (vh - rect.top) / (vh * 0.45),
+          leave: (vh * 0.3 - rect.bottom) / (vh * 0.3),
+        }));
 
-    const pans = gsap.utils.toArray<HTMLElement>(
-      projectsEl.querySelectorAll(".media__pan"),
-    );
-    const swapTimers = new Map<HTMLElement, number>();
-    const swapped = new Set<HTMLElement>();
-    const primed = new Set<HTMLElement>();
-    const VIDEO_SWAP_DELAY = 250;
-
-    const clearSwapTimer = (pan: HTMLElement) => {
-      const id = swapTimers.get(pan);
-      if (id !== undefined) {
-        window.clearTimeout(id);
-        swapTimers.delete(pan);
-      }
-    };
-
-    const primeVideo = (pan: HTMLElement, video: HTMLVideoElement) => {
-      if (primed.has(pan)) return;
-      primed.add(pan);
-      video.preload = "auto";
-      video.load();
-    };
-
-    let activeVideoPan: HTMLElement | null = null;
-
-    const playPanVideo = (pan: HTMLElement, video: HTMLVideoElement) => {
-      if (activeVideoPan && activeVideoPan !== pan) {
-        activeVideoPan.querySelector<HTMLVideoElement>("video")?.pause();
-      }
-      activeVideoPan = pan;
-      pan.classList.add("is-video");
-      video.play().catch(() => {});
-    };
-
-    const preloadObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const pan = entry.target as HTMLElement;
-          const video = pan.querySelector("video");
-          if (!video) return;
-          primeVideo(pan, video);
-        });
-      },
-      { threshold: 0, rootMargin: "40% 0px" },
-    );
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const pan = entry.target as HTMLElement;
-          const video = pan.querySelector("video");
-          if (!video) return;
-          if (entry.isIntersecting) {
-            if (!swapped.has(pan)) {
-              swapped.add(pan);
-              primeVideo(pan, video);
-              const id = window.setTimeout(() => {
-                if (modalOpen) {
-                  swapTimers.delete(pan);
-                  swapped.delete(pan);
-                  return;
-                }
-                swapTimers.delete(pan);
-                playPanVideo(pan, video);
-              }, VIDEO_SWAP_DELAY);
-              swapTimers.set(pan, id);
-            } else {
-              playPanVideo(pan, video);
-            }
-          } else {
-            video.pause();
-            if (activeVideoPan === pan) activeVideoPan = null;
-            if (swapTimers.has(pan)) {
-              clearSwapTimer(pan);
-              swapped.delete(pan);
-            }
-          }
-        });
-      },
-      { threshold: 0.35 },
-    );
-
-    pans.forEach((pan) => {
-      preloadObserver.observe(pan);
-      observer.observe(pan);
-    });
-
-    const resetAll = () => {
-      pans.forEach((pan) => {
-        const video = pan.querySelector("video");
-        if (!video) return;
-        clearSwapTimer(pan);
-        pan.classList.remove("is-video");
-        swapped.delete(pan);
-        primed.delete(pan);
-        video.pause();
-        video.currentTime = 0;
-      });
-    };
-
-    const sectionObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) resetAll();
-        });
-      },
-      { threshold: 0 },
-    );
-    sectionObserver.observe(projectsEl);
-
-    if (reduceMotion) {
-      gsap.set([introLine1El, introLine2El], { y: "0%" });
-      gsap.set(introCursorEl, { opacity: 1 });
-      gsap.set([outroLine1El, outroLine2El], { y: "0%" });
-      gsap.set(outroLinkEl, { opacity: 1 });
-      gsap.set([".project__media", ".project__info"], {
-        opacity: 1,
-        xPercent: 0,
-      });
-
-      return () => {
-        swapTimers.forEach((id) => window.clearTimeout(id));
-        preloadObserver.disconnect();
-        observer.disconnect();
-        sectionObserver.disconnect();
-      };
-    }
-
-    const introTl = gsap.timeline({
-      scrollTrigger: {
-        trigger: introEl,
-        start: "top 80%",
-        end: "bottom top",
-        toggleActions: "restart reverse restart reverse",
-      },
-    });
-    introTl
-      .fromTo(
-        introLine1El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0,
-      )
-      .fromTo(
-        introLine2El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0.15,
-      )
-      .fromTo(introCursorEl, { opacity: 0 }, { opacity: 1, ease: "none" }, 0.5);
-
-    const outroTl = gsap.timeline({
-      scrollTrigger: {
-        trigger: outroEl,
-        start: "top 80%",
-        end: "bottom top",
-        toggleActions: "restart reverse restart reverse",
-      },
-    });
-    outroTl
-      .fromTo(
-        outroLine1El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0,
-      )
-      .fromTo(
-        outroLine2El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0.12,
-      )
-      .fromTo(
-        outroLinkEl,
-        { opacity: 0, y: 10 },
-        { opacity: 1, y: 0, duration: 0.4, ease: "power1.out" },
-        0.35,
-      );
-
-    const projectTriggers: ScrollTrigger[] = [];
-    const projectEls = gsap.utils.toArray<HTMLElement>(".project");
-    const isMobileLayout = window.matchMedia("(max-width: 900px)").matches;
-
-    projectEls.forEach((el) => {
-      const media = el.querySelector<HTMLElement>(".project__media");
-      const info = el.querySelector<HTMLElement>(".project__info");
-      if (!media || !info) return;
-
-      let leftEl: HTMLElement;
-      let rightEl: HTMLElement;
-
-      if (isMobileLayout) {
-        leftEl = media;
-        rightEl = info;
-      } else {
-        const isReversed = el.classList.contains("project--reverse");
-        leftEl = isReversed ? info : media;
-        rightEl = isReversed ? media : info;
-      }
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: el,
-          start: "top 85%",
-          end: "top 45%",
-          scrub: 0.6,
-        },
-      });
-
-      tl.fromTo(
-        leftEl,
-        { xPercent: -115, opacity: 0 },
-        { xPercent: 0, opacity: 1, ease: "none" },
-        0,
-      ).fromTo(
-        rightEl,
-        { xPercent: 115, opacity: 0 },
-        { xPercent: 0, opacity: 1, ease: "none" },
-        0,
-      );
-
-      if (tl.scrollTrigger) projectTriggers.push(tl.scrollTrigger);
-    });
-
-    const parallaxTriggers: ScrollTrigger[] = [];
-    pans.forEach((pan) => {
-      const layers = pan.querySelectorAll<HTMLElement>("img, video");
-      if (!layers.length) return;
-
-      const parallaxTween = gsap.fromTo(
-        layers,
-        { yPercent: -4 },
-        {
-          yPercent: 4,
-          ease: "none",
-          scrollTrigger: {
-            trigger: pan,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
+        gsap.fromTo(
+          row.querySelectorAll(".thumb"),
+          { y: 60, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            stagger: 0.12,
+            ease: "none",
+            scrollTrigger: { trigger: row, start: "top 90%", end: "top 45%", scrub: true },
           },
-        },
-      );
-      if (parallaxTween.scrollTrigger)
-        parallaxTriggers.push(parallaxTween.scrollTrigger);
-    });
+        );
+      });
+    }, sectionEl);
 
-    const indexTriggers = projectEls.map((el, i) =>
-      ScrollTrigger.create({
-        trigger: el,
-        start: "top center",
-        end: "bottom center",
-        onEnter: () => (activeIndex = i),
-        onEnterBack: () => (activeIndex = i),
-      }),
-    );
-
-    registerCaseStudyClose(resumePreviews);
-    registerTechModalClose(resumePreviews);
-
-    return () => {
-      swapTimers.forEach((id) => window.clearTimeout(id));
-      preloadObserver.disconnect();
-      observer.disconnect();
-      sectionObserver.disconnect();
-      introTl.scrollTrigger?.kill();
-      introTl.kill();
-      outroTl.scrollTrigger?.kill();
-      outroTl.kill();
-      projectTriggers.forEach((st) => st.kill());
-      parallaxTriggers.forEach((st) => st.kill());
-      indexTriggers.forEach((st) => st.kill());
-    };
+    return () => ctx.revert();
   });
 </script>
 
-<section class="projects" id="projects" bind:this={projectsEl}>
-  <img
-    class="projects__mark"
-    src="/logo/logo-mark.png"
-    alt=""
-    aria-hidden="true"
-    draggable="false"
-  />
-  <div class="projects__head">
-    <div class="projects__head-right">
-      <span class="projects__count">0{activeIndex + 1} / 0{featuredProjects.length}</span>
-    </div>
-  </div>
+<section class="projects" id="projects" bind:this={sectionEl}>
+  <h2 class="projects__title">PROJECTS_</h2>
 
-  <div class="projects__intro" bind:this={introEl}>
-    <span class="projects__dots" aria-hidden="true">
-      {#each dots as _}<i></i>{/each}
-    </span>
-    <div class="intro__content">
-      <h2 class="intro__heading">
-        <span class="line-mask"
-          ><span class="line" bind:this={introLine1El}>FEATURED</span></span
-        >
-        <span class="line-mask"
-          ><span class="line" bind:this={introLine2El}
-            >PROJECTS<span class="cursor" bind:this={introCursorEl}>_</span
-            ></span
-          ></span
-        >
-      </h2>
-      <span class="intro__scroll">
-        SCROLL TO EXPLORE
-        <svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path d="M4 12h16m0 0-6-6m6 6-6 6" /></svg
-        >
-      </span>
+  {#each projectsByGroup as group, i}
+    <div class="row" class:row--mirror={i % 2 === 1}>
+      <div class="row__rail">
+        <h3>{group.title[0]}<br />{group.title[1]}</h3>
+        <a href="/projects#{group.id}" aria-label="See {group.title.join(' ').toLowerCase()}">See</a>
+      </div>
+      <ul class="row__thumbs">
+        {#each group.projects.slice(0, PREVIEW_COUNT) as project}
+          <li class="thumb">
+            <a href="/projects#{group.id}">
+              <span class="thumb__shot">
+                <img src={project.thumb} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span class="thumb__name">{project.title}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
     </div>
-  </div>
+  {/each}
 
-  <ul class="projects__list">
-    {#each featuredProjects as project, i}
-      <ProjectCard
-        project={project}
-        reversed={i % 2 === 1}
-        onPreviewPause={pausePreviews}
-      />
-    {/each}
-  </ul>
-
-  <div class="projects__outro" bind:this={outroEl}>
-    <div class="outro__content">
-      <h2 class="outro__heading">
-        <span class="line-mask"
-          ><span class="line" bind:this={outroLine1El}>THAT'S THE</span></span
-        >
-        <span class="line-mask"
-          ><span class="line" bind:this={outroLine2El}>HIGHLIGHT REEL</span></span
-        >
-      </h2>
-      <a
-        class="outro__cta"
-        href="/projects"
-        bind:this={outroLinkEl}
-      >
-        See All Projects
-        <svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path d="M4 12h16m0 0-6-6m6 6-6 6" /></svg
-        >
-      </a>
-    </div>
+  <div class="projects__all">
+    <a href="/projects">See All Projects</a>
   </div>
 </section>
 
 <style>
   .projects {
     position: relative;
-    background: var(--white);
-    color: var(--black);
     z-index: 3;
     overflow: hidden;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    padding: clamp(5rem, 10vh, 8rem) 0 clamp(2rem, 6vh, 3.5rem);
+    background: var(--white);
+    color: var(--black);
+    padding-top: clamp(4rem, 12vh, 7rem);
   }
-  .projects__mark {
-    position: absolute;
-    bottom: -6vw;
-    left: -2vw;
-    width: clamp(9rem, 24vw, 19rem);
-    height: auto;
-    opacity: 0.05;
-    z-index: 0;
-    user-select: none;
-    pointer-events: none;
-  }
-
-  .projects__head {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: baseline;
-    justify-content: flex-end;
-    margin: 0 clamp(1.5rem, 5vw, 4rem);
-    padding-bottom: clamp(1.5rem, 3.2vh, 2rem);
-    border-bottom: 1px solid rgba(10, 10, 10, 0.14);
-  }
-  .projects__count {
-    font-family: var(--ff-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    color: var(--gray);
-  }
-  .projects__head-right {
-    display: flex;
-    align-items: center;
-    gap: clamp(1rem, 2vw, 1.5rem);
-  }
-
-  .projects__intro {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: clamp(4rem, 10vh, 7rem) 1.5rem;
-  }
-  .projects__dots {
-    position: absolute;
-    top: clamp(1.5rem, 4vw, 3rem);
-    left: clamp(1.5rem, 4vw, 3rem);
-    display: grid;
-    grid-template-columns: repeat(3, 8px);
-    grid-template-rows: repeat(3, 8px);
-    gap: 9px;
-    z-index: 1;
-    pointer-events: none;
-  }
-  .projects__dots i {
-    display: block;
-    width: 8px;
-    height: 8px;
-    background: var(--black);
-    font-style: normal;
-    opacity: 0.1;
-    animation: projects-dot-blink 3s ease-in-out infinite;
-  }
-  .projects__dots i:nth-child(2) { animation-delay: 0.3s; }
-  .projects__dots i:nth-child(3) { animation-delay: 0.6s; }
-  .projects__dots i:nth-child(4) { animation-delay: 0.9s; }
-  .projects__dots i:nth-child(5) { animation-delay: 1.2s; }
-  .projects__dots i:nth-child(6) { animation-delay: 1.5s; }
-  .projects__dots i:nth-child(7) { animation-delay: 1.8s; }
-  .projects__dots i:nth-child(8) { animation-delay: 2.1s; }
-  .projects__dots i:nth-child(9) { animation-delay: 2.4s; }
-
-  .intro__content,
-  .outro__content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: clamp(1.25rem, 3vh, 2rem);
-    text-align: center;
-    padding: 0 1.5rem;
-  }
-  .intro__heading,
-  .outro__heading {
+  .projects__title,
+  h3 {
     margin: 0;
     font-family: var(--ff-display);
     font-weight: 400;
-    line-height: 0.95;
-    letter-spacing: 0.01em;
-    font-size: clamp(2.6rem, 7vw, 5.5rem);
+    line-height: 0.92;
   }
-  .outro__cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
+  .projects__title {
+    text-align: center;
+    font-size: clamp(4rem, 10vw, 8rem);
+    padding-bottom: clamp(2rem, 6vh, 3.5rem);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 20% 80%;
+    overflow: hidden;
+  }
+  .row--mirror {
+    grid-template-columns: 80% 20%;
+  }
+  .row__rail {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: 2rem 1.4vw;
+    background: var(--black);
+    color: var(--fg-dark);
+  }
+  .row--mirror .row__rail {
+    order: 2;
+  }
+  h3 {
+    font-size: clamp(1.45rem, 3.4vw, 3.4rem);
+  }
+  .row__rail a {
+    color: inherit;
+    font-family: var(--ff-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(241, 241, 239, 0.4);
+    padding-bottom: 3px;
+  }
+  .row__rail a:hover {
+    border-bottom-color: var(--fg-dark);
+  }
+  .row__thumbs {
+    list-style: none;
+    margin: 0;
+    padding: clamp(2rem, 6vh, 3.5rem) clamp(1rem, 4vw, 4rem);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: center;
+    gap: clamp(0.75rem, 1.8vw, 1.75rem);
+    min-width: 0;
+  }
+  .thumb a {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+  .thumb__shot {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--accent-ph);
+    box-shadow: 0 16px 32px rgba(10, 10, 10, 0.1);
+  }
+  .thumb__shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+  .thumb a:hover img {
+    transform: scale(1.04);
+  }
+  .thumb__name {
+    display: block;
+    margin-top: 0.7rem;
+    font-family: var(--ff-display);
+    font-size: clamp(1rem, 1.6vw, 1.5rem);
+  }
+  .projects__all {
+    text-align: center;
+    padding: clamp(3.5rem, 10vh, 6rem) 1.5rem;
+  }
+  .projects__all a {
+    display: inline-block;
     padding: 0.85rem 1.75rem;
     background: var(--black);
     color: var(--white);
     font-family: var(--ff-mono);
-    font-weight: 400;
     font-size: 0.8rem;
     letter-spacing: 0.08em;
     text-decoration: none;
-    transition:
-      transform 0.3s cubic-bezier(0.2, 0.6, 0.2, 1),
-      background 0.3s ease;
   }
-  .outro__cta:hover {
+  .projects__all a:hover {
     background: var(--accent-ph);
-    transform: translateY(-2px);
-  }
-  .outro__cta svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-  }
-  .line-mask { display: block; overflow: hidden; }
-  .line { display: block; transform: translateY(105%); }
-  .cursor {
-    display: inline-block;
-    font-family: var(--ff-mono);
-    margin-left: 0.05em;
-    opacity: 0;
-    animation: projects-blink 1s step-end infinite;
-  }
-  .intro__scroll {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--ff-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    color: var(--gray);
-  }
-  .intro__scroll svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    animation: intro-scroll-bounce 1.6s ease-in-out infinite;
-  }
-  @keyframes intro-scroll-bounce {
-    0%, 100% { transform: translateX(0); opacity: 0.6; }
-    50%      { transform: translateX(5px); opacity: 1; }
-  }
-  @keyframes projects-blink {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: 0; }
   }
 
-  .projects__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: clamp(4rem, 10vh, 8rem);
-  }
-
-  .projects__outro {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: clamp(4rem, 10vh, 7rem) 1.5rem;
-  }
-
-  @keyframes projects-dot-blink {
-    0%, 100% { opacity: 0.06; }
-    50%      { opacity: 0.32; }
-  }
-
-  /* Mobile sengaja tetap memakai layout sebelum redesign. */
-  @media (max-width: 900px) {
-    .projects {
-      padding-top: clamp(2.5rem, 6vh, 4rem);
+  @media (max-width: 599px) {
+    .row,
+    .row--mirror {
+      grid-template-columns: 1fr;
     }
-    .projects__head {
-      margin: 0 1.25rem;
-      padding-bottom: 0.85rem;
+    .row--mirror .row__rail {
+      order: 0;
     }
-    .projects__dots { display: none; }
-    .projects__head-right { gap: 0.5rem; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .projects__dots i { animation: none; }
-    .intro__scroll svg { animation: none; }
-    .cursor { animation: none; }
+    .row__rail {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem;
+    }
+    h3 {
+      font-size: 1.8rem;
+    }
+    .row__thumbs {
+      gap: 0.6rem;
+      padding: 1.25rem 1.25rem 2.25rem;
+    }
+    .thumb__name {
+      font-size: 0.85rem;
+    }
   }
 </style>

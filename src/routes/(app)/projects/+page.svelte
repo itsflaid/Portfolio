@@ -7,16 +7,17 @@
   import ArchiveClose from "$lib/components/sections/ArchiveClose.svelte";
   import CaseStudyModal from "$lib/components/modals/CaseStudyModal.svelte";
   import TechModal from "$lib/components/modals/TechModal.svelte";
-  import { allProjects } from "$lib/data/project";
+  import { projectsByGroup } from "$lib/data/project";
   import { SITE } from "$lib/data/site";
   import { SITE_URL, OG_IMAGE, absoluteUrl, serializeJsonLd } from "$lib/seo";
   import { registerCaseStudyClose } from "$lib/caseStudy";
   import { registerTechModalClose } from "$lib/techModal";
   import { setupPreviewVideos, type PreviewController } from "$lib/preview";
-
+  import { getLenis, scrollToTarget } from "$lib/scroll";
+  import { slideRail } from "$lib/groupRail";
   const pageTitle = "Projects Archive — Muhammad Fadil (Flaid)";
   const pageDescription =
-    "The full project archive of Muhammad Fadil / Flaid — DevMap, Katalyst, ChatMe, DevNote, DailyFit, Mufadz Portal, De Home Spa, Kasbon.in, plus smaller builds.";
+    "The full project archive of Muhammad Fadil / Flaid — developer tools, fullstack apps, competition entries, and academic projects.";
   const canonical = absoluteUrl("projects");
 
   const collectionLd = {
@@ -31,19 +32,19 @@
   };
 
   let pageEl: HTMLElement;
-  let headEl: HTMLElement;
-  let headLine1El: HTMLElement;
-  let headLine2El: HTMLElement;
-  let headCursorEl: HTMLElement;
   let outroEl: HTMLElement;
   let outroLine1El: HTMLElement;
   let outroLine2El: HTMLElement;
   let outroSubEl: HTMLElement;
   let outroCtaEl: HTMLElement;
-  let activeIndex = 0;
-  let dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
   let previews: PreviewController | null = null;
+
+  function jump(e: MouseEvent, id: string) {
+    e.preventDefault();
+    history.replaceState(history.state, "", `#${id}`);
+    scrollToTarget(`#${id}`);
+  }
 
   onMount(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -52,175 +53,73 @@
     registerCaseStudyClose(() => previews?.resume());
     registerTechModalClose(() => previews?.resume());
 
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const cards = Array.from(
-      pageEl.querySelectorAll<HTMLElement>(".project"),
-    );
-
-    if (reduceMotion) {
-      gsap.set([headLine1El, headLine2El], { y: "0%" });
-      gsap.set(headCursorEl, { opacity: 1 });
-      gsap.set([outroLine1El, outroLine2El], { y: "0%" });
-      gsap.set([outroSubEl, outroCtaEl], { opacity: 1 });
-      gsap.set(cards, { opacity: 1, xPercent: 0 });
-      gsap.set(cards.map((el) => el.querySelectorAll(".project__media, .project__info")).flat(), {
-        opacity: 1,
-      });
-      return () => {
-        previews?.destroy();
-        previews = null;
-      };
-    }
-
-    const headTl = gsap.timeline({
-      scrollTrigger: {
-        trigger: headEl,
-        start: "top 85%",
-        end: "bottom top",
-        toggleActions: "restart reverse restart reverse",
-      },
-    });
-    headTl
-      .fromTo(
-        headLine1El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0,
-      )
-      .fromTo(
-        headLine2El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0.15,
-      )
-      .fromTo(headCursorEl, { opacity: 0 }, { opacity: 1, ease: "none" }, 0.5);
-
-    const outroTl = gsap.timeline({
-      scrollTrigger: {
-        trigger: outroEl,
-        start: "top 80%",
-        end: "bottom top",
-        toggleActions: "restart reverse restart reverse",
-      },
-    });
-    outroTl
-      .fromTo(
-        outroLine1El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0,
-      )
-      .fromTo(
-        outroLine2El,
-        { y: "105%" },
-        { y: "0%", duration: 0.6, ease: "power2.out" },
-        0.12,
-      )
-      .fromTo(
-        outroSubEl,
-        { opacity: 0, y: 10 },
-        { opacity: 1, y: 0, duration: 0.4, ease: "power1.out" },
-        0.3,
-      )
-      .fromTo(
-        outroCtaEl,
-        { opacity: 0, y: 10 },
-        { opacity: 1, y: 0, duration: 0.4, ease: "power1.out" },
-        0.5,
-      );
-
-    const projectTriggers: ScrollTrigger[] = [];
-    const isMobileLayout = window.matchMedia("(max-width: 900px)").matches;
-
-    cards.forEach((el) => {
-      const media = el.querySelector<HTMLElement>(".project__media");
-      const info = el.querySelector<HTMLElement>(".project__info");
-      if (!media || !info) return;
-
-      let leftEl: HTMLElement;
-      let rightEl: HTMLElement;
-
-      if (isMobileLayout) {
-        leftEl = media;
-        rightEl = info;
-      } else {
-        const isReversed = el.classList.contains("project--reverse");
-        leftEl = isReversed ? info : media;
-        rightEl = isReversed ? media : info;
+    const ctx = gsap.context(() => {
+      if (reduceMotion) {
+        gsap.set([outroLine1El, outroLine2El], { y: "0%" });
+        gsap.set([outroSubEl, outroCtaEl], { opacity: 1 });
+        return;
       }
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: el,
-          start: "top 85%",
-          end: "top 45%",
-          scrub: 0.6,
-        },
+      gsap
+        .timeline({
+          scrollTrigger: {
+            trigger: outroEl,
+            start: "top 80%",
+            end: "bottom top",
+            toggleActions: "restart reverse restart reverse",
+          },
+        })
+        .fromTo(outroLine1El, { y: "105%" }, { y: "0%", duration: 0.6, ease: "power2.out" }, 0)
+        .fromTo(outroLine2El, { y: "105%" }, { y: "0%", duration: 0.6, ease: "power2.out" }, 0.12)
+        .fromTo(outroSubEl, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4 }, 0.3)
+        .fromTo(outroCtaEl, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4 }, 0.5);
+
+      pageEl.querySelectorAll<HTMLElement>(".group").forEach((group, i) => {
+        slideRail(group, group.querySelector<HTMLElement>(".group__rail")!, i % 2 === 1, (rect, vh) => {
+          // grup pertama sudah terlihat saat halaman dibuka, jadi rail mulai dari posisi awalnya
+          const startTop = Math.min(vh, rect.top + window.scrollY);
+          return {
+            enter: (startTop - rect.top) / startTop,
+            leave: (vh * 1.4 - rect.bottom) / (vh * 0.4),
+          };
+        });
       });
 
-      tl.fromTo(
-        leftEl,
-        { xPercent: -115, opacity: 0 },
-        { xPercent: 0, opacity: 1, ease: "none" },
-        0,
-      ).fromTo(
-        rightEl,
-        { xPercent: 115, opacity: 0 },
-        { xPercent: 0, opacity: 1, ease: "none" },
-        0,
-      );
-
-      if (tl.scrollTrigger) projectTriggers.push(tl.scrollTrigger);
-    });
-
-    const parallaxTriggers: ScrollTrigger[] = [];
-    pageEl.querySelectorAll<HTMLElement>(".media__pan").forEach((pan) => {
-      const layers = pan.querySelectorAll<HTMLElement>("img, video");
-      if (!layers.length) return;
-
-      const parallaxTween = gsap.fromTo(
-        layers,
-        { yPercent: -4 },
-        {
-          yPercent: 4,
-          ease: "none",
-          scrollTrigger: {
-            trigger: pan,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
+      pageEl.querySelectorAll<HTMLElement>(".project").forEach((card) => {
+        gsap.fromTo(
+          card,
+          { opacity: 0.2, scale: 0.92, y: 70 },
+          {
+            opacity: 1,
+            scale: 1,
+            y: 0,
+            ease: "none",
+            scrollTrigger: { trigger: card, start: "top 92%", end: "top 50%", scrub: true },
           },
-        },
-      );
-      if (parallaxTween.scrollTrigger)
-        parallaxTriggers.push(parallaxTween.scrollTrigger);
+        );
+      });
+    }, pageEl);
+
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        ScrollTrigger.refresh();
+        const target = location.hash && pageEl.querySelector<HTMLElement>(location.hash);
+        if (!target) return;
+        const lenis = getLenis();
+        if (lenis) lenis.scrollTo(target, { immediate: true, force: true });
+        else target.scrollIntoView();
+      });
     });
-
-    const indexTriggers = cards.map((el, i) =>
-      ScrollTrigger.create({
-        trigger: el,
-        start: "top center",
-        end: "bottom center",
-        onEnter: () => (activeIndex = i),
-        onEnterBack: () => (activeIndex = i),
-      }),
-    );
-
-    ScrollTrigger.refresh();
 
     return () => {
+      cancelled = true;
       previews?.destroy();
       previews = null;
-      headTl.scrollTrigger?.kill();
-      headTl.kill();
-      outroTl.scrollTrigger?.kill();
-      outroTl.kill();
-      projectTriggers.forEach((st) => st.kill());
-      parallaxTriggers.forEach((st) => st.kill());
-      indexTriggers.forEach((st) => st.kill());
+      ctx.revert();
     };
   });
 </script>
@@ -251,47 +150,29 @@
 <Nav />
 
 <main class="archive" bind:this={pageEl}>
-  <div class="archive__head">
-    <div class="archive__head-right">
-      <span class="archive__count"
-        >0{activeIndex + 1} / 0{allProjects.length}</span
-      >
-    </div>
-  </div>
+  <header class="archive__intro">
+    <h1>PROJECTS_</h1>
+    <nav aria-label="Project groups">
+      {#each projectsByGroup as group}
+        <a href="#{group.id}" onclick={(e) => jump(e, group.id)}>{group.title.join(" ")}</a>
+      {/each}
+    </nav>
+  </header>
 
-  <div class="archive__intro" bind:this={headEl}>
-    <span class="archive__dots" aria-hidden="true">
-      {#each dots as _}<i></i>{/each}
-    </span>
-    <div class="intro__content">
-      <h1 class="intro__heading">
-        <span class="line-mask"
-          ><span class="line" bind:this={headLine1El}>THE FULL</span></span
-        >
-        <span class="line-mask"
-          ><span class="line" bind:this={headLine2El}
-            >ARCHIVE<span class="cursor" bind:this={headCursorEl}>_</span></span
-          ></span
-        >
-      </h1>
-      <span class="intro__scroll">
-        SCROLL TO EXPLORE
-        <svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path d="M4 12h16m0 0-6-6m6 6-6 6" /></svg
-        >
-      </span>
-    </div>
-  </div>
-
-  <ul class="archive__list">
-    {#each allProjects as project, i}
-      <ProjectCard
-        project={project}
-        reversed={i % 2 === 1}
-        onPreviewPause={() => previews?.pause()}
-      />
-    {/each}
-  </ul>
+  {#each projectsByGroup as group, i}
+    <section class="group" class:group--mirror={i % 2 === 1} id={group.id}>
+      <div class="group__rail">
+        <span class="group__count">0{i + 1} / 0{projectsByGroup.length}</span>
+        <h2>{group.title[0]}<br />{group.title[1]}</h2>
+        <p>{group.desc}</p>
+      </div>
+      <ul class="group__list">
+        {#each group.projects as project}
+          <ProjectCard {project} onPreviewPause={() => previews?.pause()} />
+        {/each}
+      </ul>
+    </section>
+  {/each}
 
   <div class="archive__outro" bind:this={outroEl}>
     <div class="outro__content">
@@ -329,72 +210,15 @@
     background: var(--white);
     color: var(--black);
     z-index: 3;
-    overflow: hidden;
+    overflow: clip;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    padding: clamp(5rem, 10vh, 8rem) 0 clamp(2rem, 6vh, 3.5rem);
+    padding: clamp(6rem, 12vh, 8rem) 0 clamp(2rem, 6vh, 3.5rem);
   }
 
-  .archive__head {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: baseline;
-    justify-content: flex-end;
-    margin: 0 clamp(1.5rem, 5vw, 4rem);
-    padding-bottom: clamp(1.5rem, 3.2vh, 2rem);
-    border-bottom: 1px solid rgba(10, 10, 10, 0.14);
-  }
-  .archive__count {
-    font-family: var(--ff-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    color: var(--gray);
-  }
-  .archive__head-right {
-    display: flex;
-    align-items: center;
-    gap: clamp(1rem, 2vw, 1.5rem);
-  }
 
-  .archive__intro {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: clamp(4rem, 10vh, 7rem) 1.5rem;
-  }
-  .archive__dots {
-    position: absolute;
-    top: clamp(1.5rem, 4vw, 3rem);
-    left: clamp(1.5rem, 4vw, 3rem);
-    display: grid;
-    grid-template-columns: repeat(3, 8px);
-    grid-template-rows: repeat(3, 8px);
-    gap: 9px;
-    z-index: 1;
-    pointer-events: none;
-  }
-  .archive__dots i {
-    display: block;
-    width: 8px;
-    height: 8px;
-    background: var(--black);
-    font-style: normal;
-    opacity: 0.1;
-    animation: archive-dot-blink 3s ease-in-out infinite;
-  }
-  .archive__dots i:nth-child(2) { animation-delay: 0.3s; }
-  .archive__dots i:nth-child(3) { animation-delay: 0.6s; }
-  .archive__dots i:nth-child(4) { animation-delay: 0.9s; }
-  .archive__dots i:nth-child(5) { animation-delay: 1.2s; }
-  .archive__dots i:nth-child(6) { animation-delay: 1.5s; }
-  .archive__dots i:nth-child(7) { animation-delay: 1.8s; }
-  .archive__dots i:nth-child(8) { animation-delay: 2.1s; }
-  .archive__dots i:nth-child(9) { animation-delay: 2.4s; }
 
-  .intro__content,
   .outro__content {
     position: relative;
     z-index: 1;
@@ -405,7 +229,6 @@
     text-align: center;
     padding: 0 1.5rem;
   }
-  .intro__heading,
   .outro__heading {
     margin: 0;
     font-family: var(--ff-display);
@@ -416,51 +239,7 @@
   }
   .line-mask { display: block; overflow: hidden; }
   .line { display: block; transform: translateY(105%); }
-  .cursor {
-    display: inline-block;
-    font-family: var(--ff-mono);
-    margin-left: 0.05em;
-    opacity: 0;
-    animation: archive-blink 1s step-end infinite;
-  }
-  .intro__scroll {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--ff-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    color: var(--gray);
-  }
-  .intro__scroll svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    animation: intro-scroll-bounce 1.6s ease-in-out infinite;
-  }
-  @keyframes intro-scroll-bounce {
-    0%, 100% { transform: translateX(0); opacity: 0.6; }
-    50%      { transform: translateX(5px); opacity: 1; }
-  }
-  @keyframes archive-blink {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: 0; }
-  }
-  @keyframes archive-dot-blink {
-    0%, 100% { opacity: 0.06; }
-    50%      { opacity: 0.32; }
-  }
 
-  .archive__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: clamp(4rem, 10vh, 8rem);
-  }
 
   .archive__outro {
     position: relative;
@@ -501,21 +280,128 @@
     transform: translateY(-2px);
   }
 
-  @media (max-width: 900px) {
-    .archive {
-      padding-top: clamp(2.5rem, 6vh, 4rem);
-    }
-    .archive__head {
-      margin: 0 1.25rem;
-      padding-bottom: 0.85rem;
-    }
-    .archive__dots { display: none; }
-    .archive__head-right { gap: 0.5rem; }
+  .archive__intro {
+    text-align: center;
+    padding: 0 1.5rem clamp(2.5rem, 7vh, 4rem);
+  }
+  .archive__intro h1,
+  .group__rail h2 {
+    margin: 0;
+    font-family: var(--ff-display);
+    font-weight: 400;
+    line-height: 0.92;
+  }
+  .archive__intro h1 {
+    font-size: clamp(4rem, 10vw, 8rem);
+  }
+  .archive__intro nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem 3rem;
+    margin-top: 1.75rem;
+  }
+  .archive__intro a {
+    color: inherit;
+    text-decoration: none;
+    font-family: var(--ff-display);
+    font-size: 1.4rem;
+    letter-spacing: 0.03em;
+  }
+  .archive__intro a:hover {
+    opacity: 0.55;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .archive__dots i { animation: none; }
-    .intro__scroll svg { animation: none; }
-    .cursor { animation: none; }
+  /* overflow clip, bukan hidden, supaya sticky tetap jalan */
+  .group {
+    display: grid;
+    grid-template-columns: 20% 80%;
+    align-items: start;
+    overflow: clip;
+    min-height: 100vh;
+  }
+  .group--mirror {
+    grid-template-columns: 80% 20%;
+  }
+  .group__rail {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.2rem;
+    padding: 0 1.4vw;
+    background: var(--black);
+    color: var(--fg-dark);
+  }
+  .group__rail h2 {
+    font-size: clamp(1.45rem, 3.5vw, 4rem);
+  }
+  .group__rail p {
+    margin: 0;
+    font-family: var(--ff-body);
+    font-size: clamp(0.75rem, 1.05vw, 1rem);
+    line-height: 1.55;
+    color: var(--gray-light);
+  }
+  .group__count {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+    color: var(--gray);
+  }
+  .group__list {
+    grid-column: 2;
+    grid-row: 1;
+    container-type: inline-size;
+    list-style: none;
+    margin: 0;
+    padding: clamp(3rem, 10vh, 6rem) 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3rem, 10vh, 7rem);
+    min-width: 0;
+  }
+  .group--mirror .group__rail {
+    grid-column: 2;
+  }
+  .group--mirror .group__list {
+    grid-column: 1;
+  }
+
+  @container (max-width: 860px) {
+    .group__list :global(.project) {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      margin-inline: 1.5rem;
+    }
+    .group__list :global(.project__info) {
+      margin-top: 0;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .group,
+    .group--mirror {
+      display: block;
+    }
+    .group__rail {
+      height: auto;
+      gap: 0.4rem;
+      padding: 4.5rem 1.25rem 1rem;
+    }
+    .group__rail h2 {
+      font-size: 1.8rem;
+    }
+    .group__rail p {
+      font-size: 0.8rem;
+    }
+    .group__list :global(.project) {
+      margin-inline: 1.25rem;
+    }
   }
 </style>
