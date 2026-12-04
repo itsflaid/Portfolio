@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { afterNavigate } from "$app/navigation";
   import { gsap } from "gsap";
   import { ScrollTrigger } from "gsap/ScrollTrigger";
   import Nav from "$lib/components/Nav.svelte";
@@ -13,7 +14,7 @@
   import { registerCaseStudyClose } from "$lib/caseStudy";
   import { registerTechModalClose } from "$lib/techModal";
   import { setupPreviewVideos, type PreviewController } from "$lib/preview";
-  import { getLenis, scrollToTarget } from "$lib/scroll";
+  import { getLenis } from "$lib/scroll";
   import { slideRail } from "$lib/groupRail";
   const pageTitle = "Projects Archive — Muhammad Fadil (Flaid)";
   const pageDescription =
@@ -40,11 +41,68 @@
 
   let previews: PreviewController | null = null;
 
+  // offsetTop dipakai supaya posisi tidak ikut bergeser oleh transform GSAP.
+  function docTop(el: HTMLElement) {
+    let top = 0;
+    let node: HTMLElement | null = el;
+    while (node) {
+      top += node.offsetTop;
+      node = node.offsetParent as HTMLElement | null;
+    }
+    return top;
+  }
+
+  // Kartu pertama mulai bergerak tepat saat rail selesai masuk. Kartu lain memakai
+  // jarak (lead), geseran (shift), dan rentang scroll (range) yang sama persis.
+  function motionOf(group: HTMLElement) {
+    const vh = window.innerHeight;
+    const first = group.querySelector<HTMLElement>(".project")!;
+    const rail = group.querySelector<HTMLElement>(".group__rail")!;
+    const stacked = rail.offsetWidth >= group.offsetWidth;
+    const lead = docTop(first) - docTop(group);
+    const rest = stacked ? rail.offsetHeight + 16 : vh * 0.18;
+    return { lead, shift: Math.max(vh - lead, vh * 0.2), range: Math.max(lead - rest, vh * 0.3) };
+  }
+
+  // Mendarat saat kartu pertama sudah tampil penuh, bukan di awal grup yang masih kosong.
+  function landingOf(group: HTMLElement) {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return docTop(group) + (reduceMotion ? 0 : motionOf(group).range);
+  }
+
+  function goToGroup(id: string, immediate = false) {
+    const group = pageEl.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
+    if (!group) return;
+    const y = landingOf(group);
+    const lenis = getLenis();
+    if (lenis) lenis.scrollTo(y, immediate ? { immediate: true, force: true } : { duration: 1.2 });
+    else window.scrollTo({ top: y });
+  }
+
   function jump(e: MouseEvent, id: string) {
     e.preventDefault();
     history.replaceState(history.state, "", `#${id}`);
-    scrollToTarget(`#${id}`);
+    goToGroup(id);
   }
+
+  // SvelteKit masih scroll ke hash sesaat setelah navigasi (termasuk saat mengatur fokus),
+  // jadi pendaratannya ditunda sedikit supaya tidak ditimpa.
+  afterNavigate(() => {
+    if (!location.hash) return;
+    document.fonts.ready.then(() => {
+      let landedAt: number | null = null;
+      const land = () => {
+        // jangan tarik balik pengunjung yang sudah mulai scroll sendiri
+        if (!pageEl || (landedAt !== null && Math.abs(window.scrollY - landedAt) > 2)) return;
+        ScrollTrigger.refresh();
+        goToGroup(location.hash.slice(1), true);
+        landedAt = window.scrollY;
+      };
+      setTimeout(land, 200);
+      // koreksi sekali lagi kalau layout masih bergeser setelah font halaman ini termuat
+      setTimeout(land, 700);
+    });
+  });
 
   onMount(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -54,18 +112,6 @@
     registerTechModalClose(() => previews?.resume());
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // Posisi dokumen dihitung dari offsetTop supaya tidak terpengaruh transform GSAP.
-    // Dengan begitu titik trigger tetap stabil meskipun kartu sedang dianimasikan.
-    const docTop = (el: HTMLElement) => {
-      let top = 0;
-      let node: HTMLElement | null = el;
-      while (node) {
-        top += node.offsetTop;
-        node = node.offsetParent as HTMLElement | null;
-      }
-      return top;
-    };
 
     const ctx = gsap.context(() => {
       if (reduceMotion) {
@@ -98,33 +144,20 @@
           // Rail baru mulai menutup setelah kartu project terakhir sampai di tengah viewport.
           const lastRect = lastCard?.getBoundingClientRect();
           const lastCenter = lastRect ? lastRect.top + lastRect.height / 2 : rect.bottom;
-          const leaveStart = vh * 0.5;
-          const leaveEnd = vh * 0.1;
+          const leaveStart = vh * 0.35;
+          const leaveEnd = vh * 0.05;
           return {
             enter: (startTop - rect.top) / startTop,
             leave: (leaveStart - lastCenter) / (leaveStart - leaveEnd),
           };
         });
 
-        // Semua kartu memakai jarak dan rentang masuk yang sama supaya jarak antar kartu
-        // tetap konsisten selama animasi, jadi kartu berikutnya tidak bisa menabrak yang di atas.
-        const enterDistance = () => window.innerHeight * 0.7;
-        const enterRange = () => window.innerHeight * 0.5;
-        const groupTop = () => docTop(group);
+        const start = (card: HTMLElement) => docTop(card) - motionOf(group).lead;
 
         cards.forEach((card) => {
-          // Mulai masuk saat kartu mendekati bawah viewport, tapi tidak pernah sebelum
-          // rail hitam selesai masuk (tepi atas grup sampai di tepi atas viewport).
-          const start = () => Math.max(groupTop(), docTop(card) - window.innerHeight * 0.95);
-          const end = () => start() + enterRange();
-
           gsap.fromTo(
             card,
-            {
-              opacity: 0,
-              scale: 0.92,
-              y: enterDistance,
-            },
+            { opacity: 0, scale: 0.94, y: () => motionOf(group).shift },
             {
               opacity: 1,
               scale: 1,
@@ -132,8 +165,8 @@
               ease: "none",
               scrollTrigger: {
                 trigger: group,
-                start,
-                end,
+                start: () => start(card),
+                end: () => start(card) + motionOf(group).range,
                 scrub: true,
                 invalidateOnRefresh: true,
               },
@@ -148,11 +181,6 @@
       requestAnimationFrame(() => {
         if (cancelled) return;
         ScrollTrigger.refresh();
-        const target = location.hash && pageEl.querySelector<HTMLElement>(location.hash);
-        if (!target) return;
-        const lenis = getLenis();
-        if (lenis) lenis.scrollTo(target, { immediate: true, force: true });
-        else target.scrollIntoView();
       });
     });
 
@@ -411,13 +439,17 @@
     container-type: inline-size;
     list-style: none;
     margin: 0;
-    /* Beri ruang di atas supaya kartu pertama baru muncul setelah rail hitam selesai masuk,
-       dan mulai dari bawah viewport (bukan muncul di tengah). */
-    padding: clamp(5rem, 34vh, 18rem) 0 clamp(3rem, 10vh, 6rem);
+    /* ruang atas menentukan kapan kartu pertama mulai naik */
+    padding: 75vh 0 clamp(3rem, 10vh, 6rem);
+    padding-top: 75svh;
     display: flex;
     flex-direction: column;
-    gap: clamp(3rem, 10vh, 7rem);
+    gap: clamp(5rem, 14vh, 8rem);
     min-width: 0;
+  }
+  .group__list :global(.project) {
+    min-height: 24rem;
+    padding-block: 0;
   }
   .group--mirror .group__rail {
     grid-column: 2;
@@ -428,6 +460,7 @@
 
   @container (max-width: 860px) {
     .group__list :global(.project) {
+      min-height: 0;
       grid-template-columns: 1fr;
       gap: 1.25rem;
       margin-inline: 1.5rem;
@@ -454,7 +487,7 @@
       font-size: 0.8rem;
     }
     .group__list {
-      padding: 1.25rem 0 2.5rem;
+      padding: 50svh 0 2.5rem;
     }
     .group__list :global(.project) {
       margin-inline: 1.25rem;
@@ -462,6 +495,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .group__list {
+      padding-top: 3rem;
+    }
     .archive__intro h1 .cursor {
       animation: none;
     }
