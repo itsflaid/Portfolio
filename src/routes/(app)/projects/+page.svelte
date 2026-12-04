@@ -55,6 +55,18 @@
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // Posisi dokumen dihitung dari offsetTop supaya tidak terpengaruh transform GSAP.
+    // Dengan begitu titik trigger tetap stabil meskipun kartu sedang dianimasikan.
+    const docTop = (el: HTMLElement) => {
+      let top = 0;
+      let node: HTMLElement | null = el;
+      while (node) {
+        top += node.offsetTop;
+        node = node.offsetParent as HTMLElement | null;
+      }
+      return top;
+    };
+
     const ctx = gsap.context(() => {
       if (reduceMotion) {
         gsap.set([outroLine1El, outroLine2El], { y: "0%" });
@@ -77,28 +89,57 @@
         .fromTo(outroCtaEl, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4 }, 0.5);
 
       pageEl.querySelectorAll<HTMLElement>(".group").forEach((group, i) => {
+        const cards = Array.from(group.querySelectorAll<HTMLElement>(".project"));
+        const lastCard = cards[cards.length - 1];
+
         slideRail(group, group.querySelector<HTMLElement>(".group__rail")!, i % 2 === 1, (rect, vh) => {
           // grup pertama sudah terlihat saat halaman dibuka, jadi rail mulai dari posisi awalnya
           const startTop = Math.min(vh, rect.top + window.scrollY);
+          // Rail baru mulai menutup setelah kartu project terakhir sampai di tengah viewport.
+          const lastRect = lastCard?.getBoundingClientRect();
+          const lastCenter = lastRect ? lastRect.top + lastRect.height / 2 : rect.bottom;
+          const leaveStart = vh * 0.5;
+          const leaveEnd = vh * 0.1;
           return {
             enter: (startTop - rect.top) / startTop,
-            leave: (vh * 1.4 - rect.bottom) / (vh * 0.4),
+            leave: (leaveStart - lastCenter) / (leaveStart - leaveEnd),
           };
         });
-      });
 
-      pageEl.querySelectorAll<HTMLElement>(".project").forEach((card) => {
-        gsap.fromTo(
-          card,
-          { opacity: 0.2, scale: 0.92, y: 70 },
-          {
-            opacity: 1,
-            scale: 1,
-            y: 0,
-            ease: "none",
-            scrollTrigger: { trigger: card, start: "top 92%", end: "top 50%", scrub: true },
-          },
-        );
+        // Semua kartu memakai jarak dan rentang masuk yang sama supaya jarak antar kartu
+        // tetap konsisten selama animasi, jadi kartu berikutnya tidak bisa menabrak yang di atas.
+        const enterDistance = () => window.innerHeight * 0.7;
+        const enterRange = () => window.innerHeight * 0.5;
+        const groupTop = () => docTop(group);
+
+        cards.forEach((card) => {
+          // Mulai masuk saat kartu mendekati bawah viewport, tapi tidak pernah sebelum
+          // rail hitam selesai masuk (tepi atas grup sampai di tepi atas viewport).
+          const start = () => Math.max(groupTop(), docTop(card) - window.innerHeight * 0.95);
+          const end = () => start() + enterRange();
+
+          gsap.fromTo(
+            card,
+            {
+              opacity: 0,
+              scale: 0.92,
+              y: enterDistance,
+            },
+            {
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: group,
+                start,
+                end,
+                scrub: true,
+                invalidateOnRefresh: true,
+              },
+            },
+          );
+        });
       });
     }, pageEl);
 
@@ -151,7 +192,7 @@
 
 <main class="archive" bind:this={pageEl}>
   <header class="archive__intro">
-    <h1>PROJECTS_</h1>
+    <h1>PROJECTS<span class="cursor" aria-hidden="true">_</span></h1>
     <nav aria-label="Project groups">
       {#each projectsByGroup as group}
         <a href="#{group.id}" onclick={(e) => jump(e, group.id)}>{group.title.join(" ")}</a>
@@ -294,6 +335,16 @@
   .archive__intro h1 {
     font-size: clamp(4rem, 10vw, 8rem);
   }
+  .archive__intro h1 .cursor {
+    display: inline-block;
+    animation: archive-blink 1s step-end infinite;
+  }
+
+  @keyframes archive-blink {
+    50% {
+      opacity: 0;
+    }
+  }
   .archive__intro nav {
     display: flex;
     flex-wrap: wrap;
@@ -360,7 +411,9 @@
     container-type: inline-size;
     list-style: none;
     margin: 0;
-    padding: clamp(3rem, 10vh, 6rem) 0;
+    /* Beri ruang di atas supaya kartu pertama baru muncul setelah rail hitam selesai masuk,
+       dan mulai dari bawah viewport (bukan muncul di tengah). */
+    padding: clamp(5rem, 34vh, 18rem) 0 clamp(3rem, 10vh, 6rem);
     display: flex;
     flex-direction: column;
     gap: clamp(3rem, 10vh, 7rem);
@@ -400,8 +453,17 @@
     .group__rail p {
       font-size: 0.8rem;
     }
+    .group__list {
+      padding: 1.25rem 0 2.5rem;
+    }
     .group__list :global(.project) {
       margin-inline: 1.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .archive__intro h1 .cursor {
+      animation: none;
     }
   }
 </style>

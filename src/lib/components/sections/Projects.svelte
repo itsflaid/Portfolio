@@ -39,7 +39,7 @@
 </script>
 
 <section class="projects" id="projects" bind:this={sectionEl}>
-  <h2 class="projects__title">PROJECTS_</h2>
+  <h2 class="projects__title">PROJECTS<span class="cursor" aria-hidden="true">_</span></h2>
 
   {#each projectsByGroup as group, i}
     <div class="row" class:row--mirror={i % 2 === 1}>
@@ -87,6 +87,16 @@
     text-align: center;
     font-size: clamp(4rem, 10vw, 8rem);
     padding-bottom: clamp(2rem, 6vh, 3.5rem);
+  }
+  .cursor {
+    display: inline-block;
+    animation: projects-blink 1s step-end infinite;
+  }
+
+  @keyframes projects-blink {
+    50% {
+      opacity: 0;
+    }
   }
   .row {
     display: grid;
@@ -203,6 +213,12 @@
     }
     .thumb__name {
       font-size: 0.85rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
     }
   }
 </style>
