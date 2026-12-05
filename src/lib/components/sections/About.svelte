@@ -103,7 +103,10 @@
 				layer();
 				gsap.set(words, { opacity: 0.14 });
 				gsap.set(q('.shade'), { autoAlpha: 1 });
-				gsap.set(q('.intro'), { autoAlpha: 0 });
+				// Teks menunggu di bawah tepi layar sampai gilirannya naik.
+				const intro = q('.intro')[0] as HTMLElement;
+				const below = () => stageEl.offsetHeight - intro.offsetTop;
+				gsap.set(intro, { y: below });
 				gsap.set(q('.intro__extra'), { autoAlpha: 0, scale: 0.6 });
 				const tl = gsap.timeline({
 					defaults: { ease: 'power2.inOut', immediateRender: false },
@@ -130,10 +133,10 @@
 						.fromTo(el, live(() => stair(i)), { ...live(() => grid(i)), duration: 1 }, 5.5);
 				});
 
-				// Latar hitam memudar selagi kartu mengipas, teks baru muncul setelahnya.
-				tl.fromTo(q('.shade'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7, ease: 'sine.inOut' }, 0.5)
-					.fromTo(q('.intro'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 1)
-					.fromTo(words, { opacity: 0.14 }, { opacity: 1, duration: 0.3, stagger: 0.06, ease: 'none' }, 1.15)
+				// Latar baru berubah terang saat teks mulai terlihat dari bawah.
+				tl.fromTo(intro, { y: below }, { y: 0, duration: 0.9, ease: 'power1.out' }, 0.6)
+					.fromTo(q('.shade'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.25, ease: 'sine.inOut' }, 0.65)
+					.fromTo(words, { opacity: 0.14 }, { opacity: 1, duration: 0.3, stagger: 0.06, ease: 'none' }, 1.2)
 					.fromTo(q('.intro__extra'), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, stagger: 0.12 }, 1.5)
 					.fromTo(q('.intro'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4 }, 3.3)
 					.fromTo(q('.note'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.4, immediateRender: true }, 4.3)
@@ -172,12 +175,15 @@
 					gsap.set(el, stacked());
 					spread.fromTo(el, live(stacked), { ...live(() => fan(deckEl, cy(), i)), immediateRender: false }, 0);
 				});
-				gsap
-					.timeline({
-						scrollTrigger: { trigger: sectionEl, start: 'top 35%', end: 'top -10%', scrub: true }
-					})
-					.fromTo(q('.shade'), { autoAlpha: 1 }, { autoAlpha: 0, ease: 'sine.inOut' })
-					.fromTo(q('.intro'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 0.45);
+				gsap.fromTo(
+					q('.shade'),
+					{ autoAlpha: 1 },
+					{
+						autoAlpha: 0,
+						ease: 'sine.inOut',
+						scrollTrigger: { trigger: q('.intro__text')[0], start: 'top 92%', end: 'top 76%', scrub: true }
+					}
+				);
 				gsap.fromTo(
 					words,
 					{ opacity: 0.14 },
@@ -185,7 +191,7 @@
 						opacity: 1,
 						stagger: 0.1,
 						ease: 'none',
-						scrollTrigger: { trigger: q('.intro__text')[0], start: 'top 60%', end: 'bottom 55%', scrub: true }
+						scrollTrigger: { trigger: q('.intro__text')[0], start: 'top 76%', end: 'bottom 55%', scrub: true }
 					}
 				);
 			}
