@@ -68,12 +68,12 @@
 			gsap.to('.xp__mark--edu', {
 				y: -40,
 				ease: 'none',
-				scrollTrigger: { trigger: sectionEl, start: 'top bottom', end: 'bottom top', scrub: 1 }
+				scrollTrigger: { trigger: sectionEl, start: 'top bottom', end: 'bottom top', scrub: true }
 			});
 			gsap.to('.xp__mark--exp', {
 				y: 40,
 				ease: 'none',
-				scrollTrigger: { trigger: sectionEl, start: 'top bottom', end: 'bottom top', scrub: 1 }
+				scrollTrigger: { trigger: sectionEl, start: 'top bottom', end: 'bottom top', scrub: true }
 			});
 
 			gsap.fromTo(
@@ -86,7 +86,7 @@
 						trigger: sectionEl,
 						start: 'top 70%',
 						end: 'bottom 75%',
-						scrub: 0.8
+						scrub: true
 					}
 				}
 			);
@@ -109,7 +109,7 @@
 								trigger: entry,
 								start: 'top 85%',
 								end: 'top 55%',
-								scrub: 0.6
+								scrub: true
 							}
 						}
 					);

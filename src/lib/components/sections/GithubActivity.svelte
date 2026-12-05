@@ -203,7 +203,7 @@
 						trigger: sectionEl,
 						start: 'top 90%',
 						end: 'top 40%',
-						scrub: 0.5,
+						scrub: true,
 						invalidateOnRefresh: true
 					}
 				});
@@ -244,7 +244,7 @@
 						trigger: rightEl,
 						start: 'top 90%',
 						end: 'top 40%',
-						scrub: 0.5,
+						scrub: true,
 						invalidateOnRefresh: true
 					}
 				});
@@ -303,7 +303,7 @@
 						trigger: sectionEl,
 						start: 'top top',
 						end: 'bottom bottom',
-						scrub: 1.2,
+						scrub: true,
 						invalidateOnRefresh: true,
 						onUpdate: (self) => {
 							progress = self.progress;

@@ -35,7 +35,7 @@
 				trigger: skillsEl,
 				start: 'top bottom',
 				end: 'top top',
-				scrub: 1
+				scrub: true
 			}
 		});
 		if (!isMobile) {
@@ -94,7 +94,7 @@
 				trigger: skillsEl,
 				start: 'bottom 85%',
 				end: 'bottom top',
-				scrub: 1
+				scrub: true
 			}
 		});
 		exitTl.to([...darkContent, headingEl], { opacity: 0, y: -20, duration: 0.5, ease: 'power1.in' }, 0);
