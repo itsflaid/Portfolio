@@ -3,6 +3,7 @@
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { renderScramble } from '$lib/scramble';
+	import { refreshWhenIdle } from '$lib/scroll';
 	import { SITE } from '$lib/data/site';
 
 	type Day = { count: number; date: string };
@@ -151,7 +152,7 @@
 			await tick();
 
 			if (loadError) {
-				ScrollTrigger.refresh();
+				refreshWhenIdle();
 				return;
 			}
 
@@ -160,7 +161,7 @@
 			const bars = gsap.utils.toArray<HTMLElement>(monthlyEl.querySelectorAll('.monthly__bar'));
 
 			lockMonthlyWidth();
-			ScrollTrigger.refresh();
+			refreshWhenIdle();
 
 			if (reduceMotion) {
 				gsap.set([line1El, line2El], { y: '0%', x: '0rem' });
