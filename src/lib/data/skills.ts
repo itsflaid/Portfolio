@@ -52,7 +52,7 @@ export type SkillGroup = { label: string; items: SkillItem[] };
 
 export const skillGroups: SkillGroup[] = [
   {
-    label: "FRONTEND & DESIGN",
+    label: "Frontend & Design",
     items: [
       { name: "Next.js", icon: si(siNextdotjs), color: "a", shape: "c" },
       { name: "Figma", icon: si(siFigma), color: "b", shape: "a" },
@@ -66,7 +66,7 @@ export const skillGroups: SkillGroup[] = [
     ],
   },
   {
-    label: "BACKEND & DATABASE",
+    label: "Backend & Database",
     items: [
       { name: "Laravel", icon: si(siLaravel), color: "a", shape: "c" },
       { name: "Node.js", icon: si(siNodedotjs), color: "b", shape: "b" },
@@ -80,7 +80,7 @@ export const skillGroups: SkillGroup[] = [
     ],
   },
   {
-    label: "AI-NATIVE WORKFLOW",
+    label: "AI-Native Workflow",
     items: [
       { name: "Claude", icon: si(siClaude), color: "a", shape: "b" },
       { name: "9router", icon: nineRouterIcon, color: "b", shape: "a" },
@@ -90,7 +90,7 @@ export const skillGroups: SkillGroup[] = [
     ],
   },
   {
-    label: "TOOLS & INFRA",
+    label: "Tools & Infra",
     items: [
       { name: "Git", icon: si(siGit), color: "a", shape: "c" },
       { name: "GitHub", icon: si(siGithub), color: "b", shape: "b" },

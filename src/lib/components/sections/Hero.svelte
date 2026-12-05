@@ -5,13 +5,22 @@
 	import { scrollToTarget } from '$lib/scroll';
 	import { openResumeModal } from '$lib/resume';
 
-	const line1 = 'MUHAMMAD'.split('');
-	const line2 = 'FADIL'.split('');
+	const headline = [['Portfolio', 'of'], ['Muhammad', 'Fadil.']];
+
+	// Urutan array = urutan tumpukan, kartu terakhir paling depan.
+	const cards = [
+		{ src: '/hero/devmap.webp', tag: 'DevMap' },
+		{ src: '/hero/mufadz.webp' },
+		{ src: '/hero/chatme.webp' },
+		{ src: '/hero/devnote.webp' },
+		{ src: '/hero/dailyfit.webp' },
+		{ src: '/hero/katalyst.webp' },
+		{ src: '/hero/fadil.webp', tag: '@itsflaid' }
+	];
+	const mid = (cards.length - 1) / 2;
 
 	let frameEl: HTMLElement;
-	let nameEl: HTMLElement;
-	let subEl: HTMLElement;
-	let ctaEl: HTMLElement;
+	let fanEl: HTMLElement;
 
 	function goProjects(e: MouseEvent) {
 		e.preventDefault();
@@ -21,33 +30,68 @@
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (reduceMotion) {
-			return;
+		const q = gsap.utils.selector(frameEl);
+		const els = q('.hero__card') as HTMLElement[];
+		const front = els[els.length - 1];
+
+		function pose(i: number) {
+			const size = els[0].offsetWidth;
+			const d = i - mid;
+			const step = Math.min(size * 0.74, (fanEl.offsetWidth - size * 1.2) / (els.length - 1));
+			return { x: d * step, y: d * d * size * 0.022, rotation: d * 3.8 };
 		}
+		const spread = () => els.forEach((el, i) => gsap.set(el, { ...pose(i), opacity: 1 }));
+
+		let intro: gsap.core.Timeline | null = null;
+		let settled = reduceMotion;
 
 		const ctx = gsap.context(() => {
-			const chars = nameEl.querySelectorAll<HTMLElement>('.hero__char');
-			const fades = [subEl, ctaEl];
+			if (reduceMotion) {
+				spread();
+				return;
+			}
 
-			const intro = gsap
-				.timeline({ defaults: { ease: 'power4.out' } })
-				.fromTo(chars, { yPercent: 110 }, { yPercent: 0, duration: 1.1, stagger: 0.045 }, 0.1)
-				.fromTo(
-					fades,
-					{ opacity: 0, y: 12 },
-					{ opacity: 1, y: 0, duration: 0.8, stagger: 0.08, ease: 'power2.out' },
-					0.7
-				);
+			const play = () => {
+				intro?.kill();
+				settled = false;
+				gsap.set(els, { x: 0, y: 0, rotation: (i: number) => (i - mid) * 1.2, opacity: 0 });
+				gsap.set(q('.hero__tag'), { opacity: 0, scale: 0.4 });
 
-			const scrub = {
-				trigger: frameEl,
-				start: 'top top',
-				end: 'bottom top',
-				scrub: 0.8
+				intro = gsap
+					.timeline({ onComplete: () => void (settled = true) })
+					.fromTo(
+						q('.hero__word'),
+						{ opacity: 0, y: 14, filter: 'blur(10px)' },
+						{ opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, stagger: 0.07, ease: 'power2.out' }
+					)
+					.fromTo(
+						front,
+						{ y: 220, rotation: 14, opacity: 0 },
+						{ y: 0, rotation: 3, opacity: 1, duration: 0.8, ease: 'power3.out' },
+						0.45
+					)
+					.set(els, { opacity: 1 })
+					.to(
+						els,
+						{
+							x: (i: number) => pose(i).x,
+							y: (i: number) => pose(i).y,
+							rotation: (i: number) => pose(i).rotation,
+							duration: 1,
+							ease: 'expo.inOut'
+						},
+						'+=0.1'
+					)
+					.to(q('.hero__tag'), { opacity: 1, scale: 1, duration: 0.45, stagger: 0.12, ease: 'back.out(2)' }, '-=0.2')
+					.fromTo(
+						q('.hero__fade'),
+						{ opacity: 0, y: 12 },
+						{ opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: 'power2.out' },
+						'-=0.4'
+					);
 			};
-			gsap.to('.hero__line--1', { xPercent: -9, ease: 'none', scrollTrigger: scrub });
-			gsap.to('.hero__line--2', { xPercent: 9, ease: 'none', scrollTrigger: scrub });
-			gsap.to('.hero__foot', { opacity: 0, ease: 'none', scrollTrigger: scrub });
+
+			play();
 
 			ScrollTrigger.create({
 				trigger: frameEl,
@@ -55,48 +99,68 @@
 				end: 'bottom top',
 				pin: true,
 				pinSpacing: false,
-				onLeave: () => {
-					intro.pause(0);
-				},
-				onEnterBack: () => {
-					intro.restart();
-				}
+				onLeave: () => intro?.pause(0),
+				onEnterBack: play
 			});
 		}, frameEl);
 
-		return () => ctx.revert();
+		const lift = (i: number, by: number) => {
+			if (settled) gsap.to(els[i], { y: pose(i).y - by, duration: 0.35, overwrite: 'auto' });
+		};
+		const hovers = els.map((el, i) => {
+			const enter = () => lift(i, 18);
+			const leave = () => lift(i, 0);
+			el.addEventListener('pointerenter', enter);
+			el.addEventListener('pointerleave', leave);
+			return () => {
+				el.removeEventListener('pointerenter', enter);
+				el.removeEventListener('pointerleave', leave);
+			};
+		});
+
+		// Di HP, address bar yang muncul-hilang memicu resize; cukup tanggapi perubahan lebar.
+		let width = window.innerWidth;
+		const onResize = () => {
+			if (window.innerWidth === width) return;
+			width = window.innerWidth;
+			intro?.progress(1);
+			spread();
+		};
+		window.addEventListener('resize', onResize);
+
+		return () => {
+			window.removeEventListener('resize', onResize);
+			hovers.forEach((off) => off());
+			ctx.revert();
+		};
 	});
 </script>
 
 <div class="hero-frame" bind:this={frameEl}>
 	<section class="hero" id="top">
-		<h1 class="hero__name" bind:this={nameEl} aria-label="Muhammad Fadil">
-			<span class="hero__line hero__line--1" aria-hidden="true">
-				{#each line1 as c}<span class="hero__mask"><span class="hero__char">{c}</span></span>{/each}
-			</span>
-			<span class="hero__line hero__line--2" aria-hidden="true">
-				{#each line2 as c}<span class="hero__mask"><span class="hero__char">{c}</span></span>{/each}
-			</span>
+		<h1 class="hero__title">
+			{#each headline as line}
+				<span class="hero__line">
+					{#each line as word}<span class="hero__word">{word}</span>{' '}{/each}
+				</span>
+			{/each}
 		</h1>
 
-		<div class="hero__foot">
-			<p class="hero__sub" bind:this={subEl}>
-				I build full-stack web applications from idea to deployment, combining design,
-				engineering, and AI-assisted development.
-			</p>
+		<div class="hero__fan" bind:this={fanEl} aria-hidden="true">
+			{#each cards as card, i}
+				<div class="hero__card" style:z-index={i + 1}>
+					<img src={card.src} alt="" width="480" height="480" draggable="false" />
+					{#if card.tag}<span class="hero__tag">{card.tag}</span>{/if}
+				</div>
+			{/each}
+		</div>
 
-			<div class="hero__side" bind:this={ctaEl}>
-				<nav class="hero__cta" aria-label="Quick actions">
-					<button type="button" class="hero__cta-item" onclick={openResumeModal} data-cursor-text="OPEN">
-						<span class="hero__cta-label">RESUME</span>
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-					</button>
-					<a class="hero__cta-item" href="#projects" onclick={goProjects} data-cursor-text="SCROLL">
-						<span class="hero__cta-label">THE PROJECTS</span>
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v14m0 0-5-5m5 5 5-5" /></svg>
-					</a>
-				</nav>
-			</div>
+		<p class="hero__sub hero__fade">
+			Full-stack developer from East Kalimantan. I build web apps from idea to deployment.
+		</p>
+		<div class="hero__cta hero__fade">
+			<a class="hero__button" href="#projects" onclick={goProjects} data-cursor-text="SCROLL">The Projects</a>
+			<button type="button" class="hero__link" onclick={openResumeModal} data-cursor-text="OPEN">Resume</button>
 		</div>
 	</section>
 </div>
@@ -112,121 +176,131 @@
 		z-index: 1;
 		height: 100%;
 		overflow: hidden;
-		display: grid;
-		grid-template-rows: 1fr auto;
-		padding: clamp(4.75rem, 8vw, 5.5rem) clamp(1.1rem, 2.6vw, 2.25rem) clamp(1.1rem, 2.6vw, 2.25rem);
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		padding: 5rem 0 2rem;
+		text-align: center;
 		background: var(--white);
 		color: var(--black);
 	}
-
-	.hero__name {
-		align-self: center;
+	.hero__title {
 		margin: 0;
-		display: flex;
-		flex-direction: column;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		font-size: min(23.5vw, 38vh);
-		line-height: 0.82;
-		letter-spacing: 0.005em;
-		text-transform: uppercase;
+		padding: 0 1rem;
+		font-family: var(--ff-body);
+		font-weight: 500;
+		font-size: clamp(2.5rem, min(6.4vw, 10vh), 5.9rem);
+		line-height: 1.04;
+		letter-spacing: -0.035em;
 	}
 	.hero__line {
-		display: flex;
-		will-change: transform;
+		display: block;
 	}
-	.hero__line--2 {
-		align-self: flex-end;
-	}
-	.hero__mask {
+	.hero__word {
 		display: inline-block;
-		overflow: hidden;
-		padding-top: 0.04em;
 	}
-	.hero__char {
-		display: inline-block;
-		will-change: transform;
+	.hero__fan {
+		--card: min(17.5vw, 27vh, 250px);
+		position: relative;
+		width: 100%;
+		height: calc(var(--card) * 1.45);
+		margin: clamp(1rem, 4vh, 2.5rem) 0;
 	}
-
-	.hero__foot {
-		display: grid;
-		grid-template-columns: minmax(0, 26rem) auto;
-		justify-content: space-between;
-		align-items: end;
-		gap: 1.5rem;
-		padding-top: 1rem;
-		border-top: 1px solid rgba(10, 10, 10, 0.18);
+	.hero__card {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: var(--card);
+		height: var(--card);
+		margin: calc(var(--card) / -2) 0 0 calc(var(--card) / -2);
+		border-radius: calc(var(--card) * 0.08);
+		box-shadow: 0 10px 28px rgba(10, 10, 10, 0.18);
+	}
+	.hero__card img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		user-select: none;
+	}
+	.hero__tag {
+		position: absolute;
+		top: -14px;
+		left: 50%;
+		translate: -50% 0;
+		padding: 0.3rem 0.65rem;
+		border-radius: 99px;
+		background: var(--black);
+		color: var(--fg-dark);
+		font-family: var(--ff-body);
+		font-size: 0.72rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.hero__tag::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: -3px;
+		width: 7px;
+		height: 7px;
+		background: inherit;
+		rotate: 45deg;
+		translate: -50% 0;
 	}
 	.hero__sub {
+		max-width: 31rem;
 		margin: 0;
+		padding: 0 1.25rem;
 		font-family: var(--ff-body);
-		font-size: clamp(0.9rem, 1.15vw, 1.05rem);
-		line-height: 1.5;
+		font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+		line-height: 1.55;
 		color: var(--ink-soft);
-	}
-	.hero__side {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 0.85rem;
 	}
 	.hero__cta {
 		display: flex;
-		gap: clamp(1rem, 2.4vw, 1.75rem);
-	}
-	.hero__cta-item {
-		display: inline-flex;
 		align-items: center;
-		gap: 0.5rem;
-		background: none;
-		border: 0;
-		padding: 0;
-		font-family: var(--ff-mono);
-		font-size: 0.76rem;
-		letter-spacing: 0.08em;
-		color: var(--black);
+		gap: 1.5rem;
+		margin-top: 1.4rem;
+	}
+	.hero__button,
+	.hero__link {
+		font-family: var(--ff-body);
+		font-size: 0.92rem;
+		font-weight: 600;
 		text-decoration: none;
 		cursor: pointer;
 	}
-	.hero__cta-label {
-		position: relative;
+	.hero__button {
+		padding: 0.8rem 1.35rem;
+		border-radius: 99px;
+		background: var(--black);
+		color: var(--fg-dark);
 	}
-	.hero__cta-label::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: -3px;
-		height: 1px;
-		background: currentColor;
-		transform: scaleX(0);
-		transform-origin: right;
-		transition: transform 0.3s ease;
-	}
-	.hero__cta-item:hover .hero__cta-label::after {
-		transform: scaleX(1);
-		transform-origin: left;
-	}
-	.hero__cta-item svg {
-		width: 12px;
-		height: 12px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+	.hero__link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--black);
 	}
 
-	@media (max-width: 768px) {
-		.hero__name {
-			font-size: min(24vw, 26vh);
+	@media (max-width: 640px) {
+		.hero__fan {
+			--card: 31vw;
 		}
-		.hero__foot {
-			grid-template-columns: 1fr;
-			gap: 1.1rem;
+		.hero__tag {
+			font-size: 0.62rem;
 		}
-		.hero__side {
-			align-items: flex-start;
+	}
+
+	/* Disembunyikan sebelum hydrate supaya tidak berkedip sebelum intro jalan. */
+	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+		.hero__word,
+		.hero__card,
+		.hero__tag,
+		.hero__fade {
+			opacity: 0;
 		}
 	}
 </style>

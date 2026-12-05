@@ -169,7 +169,7 @@
 	</span>
 	<span class="xp__spin" aria-hidden="true"></span>
 	<div class="xp__head">
-		<h2 class="xp__heading" bind:this={headingEl}>EXPERIENCE<br />&amp; EDUCATION</h2>
+		<h2 class="xp__heading" bind:this={headingEl}>Experience<br />&amp; Education</h2>
 	</div>
 
 	<div class="xp__timeline">
@@ -181,13 +181,13 @@
 					<div class="xp__body">
 						<span class="xp__date">{entry.date} · {entry.type}</span>
 						<span class="xp__title" aria-label={entry.title}>
-							{#each entry.title.split('') as char, j}
-								<span
-									class="xp__char"
-									bind:this={titleCharEls[i][j]}
-									aria-hidden="true"
-									>{char === ' ' ? '\u00A0' : char}</span
-								>
+							{#each entry.title.split(' ') as word, w}
+								{@const offset = entry.title.split(' ').slice(0, w).join('').length}
+								<span class="xp__word" aria-hidden="true">
+									{#each word.split('') as char, j}
+										<span class="xp__char" bind:this={titleCharEls[i][offset + j]}>{char}</span>
+									{/each}
+								</span>{' '}
 							{/each}
 						</span>
 						<span class="xp__org">{entry.org}</span>
@@ -210,9 +210,9 @@
 	}
 	.xp__mark {
 		position: absolute;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		letter-spacing: 0.01em;
+		font-family: var(--ff-body);
+		font-weight: 800;
+		letter-spacing: -0.04em;
 		font-size: clamp(6rem, 16vw, 13rem);
 		color: var(--black);
 		opacity: 0.065;
@@ -300,11 +300,15 @@
 	}
 	.xp__heading {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.88;
-		letter-spacing: 0.005em;
-		font-size: clamp(3.6rem, 11vw, 10rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.04;
+		letter-spacing: -0.035em;
+		font-size: clamp(2rem, 4.2vw, 3.4rem);
+	}
+	.xp__word {
+		display: inline-block;
+		white-space: nowrap;
 	}
 	.xp__char {
 		display: inline-block;
@@ -376,11 +380,12 @@
 	}
 	.xp__title {
 		display: inline-block;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 1.05;
-		font-size: clamp(1.4rem, 3vw, 2.1rem);
+		font-family: var(--ff-body);
+		font-weight: 600;
+		line-height: 1.2;
+		font-size: clamp(1.15rem, 2vw, 1.5rem);
 		perspective: 400px;
+		letter-spacing: -0.015em;
 	}
 	.xp__org {
 		font-family: var(--ff-body);

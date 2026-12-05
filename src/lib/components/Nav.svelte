@@ -112,7 +112,6 @@
 		<a href="#about" onclick={(e) => go(e, '#about')}>About</a>
 		<a href="#projects" onclick={(e) => go(e, '#projects')}>Projects</a>
 		<a href="#skills" onclick={(e) => go(e, '#skills')}>Skills</a>
-		<a href="/jasa" data-sveltekit-reload>Jasa</a>
 		<a href="#contact" onclick={(e) => go(e, '#contact')}>Contact</a>
 	</div>
 	<button
@@ -323,11 +322,11 @@
 	}
 	.nav__menu-label {
 		display: block;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.95;
-		letter-spacing: 0.01em;
-		font-size: clamp(2.2rem, 10vw, 3.8rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.1;
+		letter-spacing: -0.03em;
+		font-size: clamp(2rem, 8.5vw, 3.2rem);
 		color: var(--fg-dark);
 		transition: color 0.3s ease;
 	}

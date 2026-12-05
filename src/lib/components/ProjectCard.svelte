@@ -240,11 +240,11 @@
   }
   .project__title {
     margin: 0;
-    font-family: var(--ff-display);
-    font-weight: 400;
-    letter-spacing: 0.005em;
-    font-size: clamp(2rem, 3vw, 3.2rem);
-    line-height: 1;
+    font-family: var(--ff-body);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    font-size: clamp(1.7rem, 2.5vw, 2.6rem);
+    line-height: 1.1;
   }
   .project__rule {
     display: block;

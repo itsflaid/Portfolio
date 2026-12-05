@@ -400,10 +400,10 @@
 		<div class="ghactivity__inner">
 			<div class="ghactivity__left">
 				<h2 class="heading">
-					<span class="line-mask"><span class="line" bind:this={line1El}>STILL</span></span>
+					<span class="line-mask"><span class="line" bind:this={line1El}>Still</span></span>
 					<span class="line-mask"
 						><span class="line" bind:this={line2El}
-							>BUILDING<span class="cursor" bind:this={cursorEl}>_</span></span
+							>building<span class="cursor" bind:this={cursorEl}>_</span></span
 						></span
 					>
 				</h2>
@@ -628,11 +628,11 @@
 
 	.heading {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.95;
-		letter-spacing: 0.01em;
-		font-size: clamp(2.6rem, 6vw, 4.5rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.04;
+		letter-spacing: -0.035em;
+		font-size: clamp(2.2rem, 4.6vw, 3.6rem);
 	}
 	.line-mask {
 		display: block;

@@ -6,8 +6,6 @@ import Nav from "$lib/components/Nav.svelte";
 import Hero from "$lib/components/sections/Hero.svelte";
 import About from "$lib/components/sections/About.svelte";
 import Projects from "$lib/components/sections/Projects.svelte";
-import Manifesto from "$lib/components/sections/Manifesto.svelte";
-import Marquee from "$lib/components/sections/Marquee.svelte";
 import Experience from "$lib/components/sections/Experience.svelte";
 import Skills from "$lib/components/sections/Skills.svelte";
 import GithubActivity from "$lib/components/sections/GithubActivity.svelte";
@@ -77,10 +75,6 @@ const personLd = {
 <Hero />
 <About />
 <Experience />
-<div class="desktop-only">
-    <Manifesto />
-</div>
-<Marquee />
 <Projects />
 <Skills />
 <GithubActivity />
@@ -89,15 +83,3 @@ const personLd = {
 <ResumeModal />
 <CaseStudyModal />
 <TechModal />
-
-<style>
-	.desktop-only {
-		display: block;
-	}
-
-	@media (max-width: 767px) {
-		.desktop-only {
-			display: none;
-		}
-	}
-</style>

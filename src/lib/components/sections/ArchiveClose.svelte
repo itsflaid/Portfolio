@@ -101,9 +101,9 @@
 
 	<div class="close__content">
 		<h2 class="close__heading">
-			<span class="line-mask"><span class="line" bind:this={line1El}>SEEN</span></span>
+			<span class="line-mask"><span class="line" bind:this={line1El}>Seen</span></span>
 			<span class="line-mask"
-				><span class="line" bind:this={line2El}>ENOUGH<span class="cursor" bind:this={cursorEl}>_</span></span></span
+				><span class="line" bind:this={line2El}>enough<span class="cursor" bind:this={cursorEl}>_</span></span></span
 			>
 		</h2>
 		<p class="close__sub" bind:this={subEl}>
@@ -198,14 +198,15 @@
 		bottom: -2.5vw;
 		right: -0.5vw;
 		z-index: 2;
-		font-family: var(--ff-display);
+		font-family: var(--ff-body);
 		font-size: clamp(4rem, 11vw, 9rem);
-		letter-spacing: 0.01em;
+		letter-spacing: -0.04em;
 		color: var(--fg-dark);
 		opacity: 0.05;
 		user-select: none;
 		pointer-events: none;
 		white-space: nowrap;
+		font-weight: 800;
 	}
 
 	.close__content {
@@ -221,11 +222,11 @@
 	}
 	.close__heading {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.95;
-		letter-spacing: 0.01em;
-		font-size: clamp(3rem, 10vw, 6.5rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.04;
+		letter-spacing: -0.035em;
+		font-size: clamp(2.4rem, 7.5vw, 5rem);
 	}
 	.line-mask {
 		display: block;

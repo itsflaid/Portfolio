@@ -411,10 +411,10 @@
 					AVAILABLE FOR NEW PROJECTS
 				</span>
 				<h2 class="contact__heading">
-					<span class="line-mask"><span class="line" bind:this={headingLine1El}>LETS</span></span>
+					<span class="line-mask"><span class="line" bind:this={headingLine1El}>Let's</span></span>
 					<span class="line-mask"
 						><span class="line" bind:this={headingLine2El}
-							>CONNECT<span class="cursor" bind:this={cursorEl}>_</span></span
+							>connect<span class="cursor" bind:this={cursorEl}>_</span></span
 						></span
 					>
 				</h2>
@@ -434,10 +434,10 @@
 
 			<div class="contact__ending">
 				<h2 class="contact__ending-heading">
-					<span class="line-mask"><span class="line" bind:this={endingLine1El}>THANKS FOR</span></span>
+					<span class="line-mask"><span class="line" bind:this={endingLine1El}>Thanks for</span></span>
 					<span class="line-mask"
 						><span class="line" bind:this={endingLine2El}
-							>SCROLLING<span class="cursor" bind:this={endingCursorEl}>_</span></span
+							>scrolling<span class="cursor" bind:this={endingCursorEl}>_</span></span
 						></span
 					>
 				</h2>
@@ -453,11 +453,11 @@
 		<div class="contact__ending-mobile" bind:this={mobileEndingEl}>
 			<h2 class="contact__ending-mobile-heading">
 				<span class="line-mask"
-					><span class="line" bind:this={mobileEndingLine1El}>THANKS FOR</span></span
+					><span class="line" bind:this={mobileEndingLine1El}>Thanks for</span></span
 				>
 				<span class="line-mask"
 					><span class="line" bind:this={mobileEndingLine2El}
-						>SCROLLING<span class="cursor" bind:this={mobileEndingCursorEl}>_</span></span
+						>scrolling<span class="cursor" bind:this={mobileEndingCursorEl}>_</span></span
 					></span
 				>
 			</h2>
@@ -535,12 +535,11 @@
 	}
 	.contact__light-lead {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		font-size: clamp(2.2rem, 3.7vw, 3.4rem);
-		line-height: 0.92;
-		letter-spacing: 0.01em;
-		text-transform: uppercase;
+		font-family: var(--ff-body);
+		font-weight: 500;
+		font-size: clamp(1.8rem, 2.9vw, 2.7rem);
+		line-height: 1.04;
+		letter-spacing: -0.035em;
 	}
 	.contact__light-sub {
 		margin: 0;
@@ -714,11 +713,11 @@
 	}
 	.contact__heading {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.88;
-		letter-spacing: 0.005em;
-		font-size: clamp(3.6rem, 8.5vw, 8rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.04;
+		letter-spacing: -0.035em;
+		font-size: clamp(3rem, 6.6vw, 6.2rem);
 	}
 	.line-mask {
 		display: block;
@@ -822,11 +821,11 @@
 	}
 	.contact__ending-heading {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.95;
-		letter-spacing: 0.01em;
-		font-size: clamp(2.6rem, 8vw, 6.5rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.04;
+		letter-spacing: -0.035em;
+		font-size: clamp(2.2rem, 6vw, 5rem);
 	}
 	.contact__ending-credits {
 		font-family: var(--ff-mono);
@@ -865,11 +864,11 @@
 	}
 	.contact__ending-mobile-heading {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.95;
-		letter-spacing: 0.01em;
-		font-size: clamp(2.2rem, 11vw, 3.2rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.04;
+		letter-spacing: -0.035em;
+		font-size: clamp(1.9rem, 8.5vw, 2.6rem);
 	}
 	.contact__ending-mobile-credits {
 		font-family: var(--ff-mono);
@@ -931,9 +930,9 @@
 
 	.contact__mark {
 		position: absolute;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		letter-spacing: 0.01em;
+		font-family: var(--ff-body);
+		font-weight: 800;
+		letter-spacing: -0.04em;
 		font-size: clamp(4rem, 11vw, 9rem);
 		white-space: nowrap;
 		z-index: 0;

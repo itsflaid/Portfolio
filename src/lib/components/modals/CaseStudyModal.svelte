@@ -315,11 +315,11 @@
 
 	.cs-modal__title {
 		margin: 0.6rem 0 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		letter-spacing: 0.01em;
-		line-height: 1;
-		font-size: clamp(1.7rem, 4vw, 2.1rem);
+		font-family: var(--ff-body);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+		font-size: clamp(1.5rem, 3.4vw, 1.85rem);
 		color: var(--fg-dark);
 	}
 
