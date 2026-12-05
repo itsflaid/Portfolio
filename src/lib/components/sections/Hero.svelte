@@ -180,7 +180,7 @@
 		flex-direction: column;
 		justify-content: center;
 		align-items: center;
-		padding: 5rem 0 2rem;
+		padding: 4rem 0 clamp(3rem, 11vh, 7.5rem);
 		text-align: center;
 		background: var(--white);
 		color: var(--black);
@@ -201,11 +201,11 @@
 		display: inline-block;
 	}
 	.hero__fan {
-		--card: min(17.5vw, 27vh, 250px);
+		--card: min(17.5vw, 26vh, 250px);
 		position: relative;
 		width: 100%;
-		height: calc(var(--card) * 1.45);
-		margin: clamp(1rem, 4vh, 2.5rem) 0;
+		height: calc(var(--card) * 1.38);
+		margin: clamp(0.5rem, 2.5vh, 1.75rem) 0 clamp(0.75rem, 3vh, 2rem);
 	}
 	.hero__card {
 		position: absolute;
@@ -283,6 +283,12 @@
 		border: 0;
 		background: none;
 		color: var(--black);
+	}
+
+	@media (max-height: 720px) {
+		.hero {
+			padding: 5rem 0 3rem;
+		}
 	}
 
 	@media (max-width: 640px) {

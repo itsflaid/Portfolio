@@ -8,11 +8,13 @@
   import ArchiveClose from "$lib/components/sections/ArchiveClose.svelte";
   import CaseStudyModal from "$lib/components/modals/CaseStudyModal.svelte";
   import TechModal from "$lib/components/modals/TechModal.svelte";
+  import PreviewLightbox from "$lib/components/modals/PreviewLightbox.svelte";
   import { projectsByGroup } from "$lib/data/project";
   import { SITE } from "$lib/data/site";
   import { SITE_URL, OG_IMAGE, absoluteUrl, serializeJsonLd } from "$lib/seo";
   import { registerCaseStudyClose } from "$lib/caseStudy";
   import { registerTechModalClose } from "$lib/techModal";
+  import { registerPreviewLightboxClose } from "$lib/previewLightbox";
   import { setupPreviewVideos, type PreviewController } from "$lib/preview";
   import { getLenis } from "$lib/scroll";
   import { slideRail } from "$lib/groupRail";
@@ -113,6 +115,7 @@
     previews = setupPreviewVideos(pageEl);
     registerCaseStudyClose(() => previews?.resume());
     registerTechModalClose(() => previews?.resume());
+    registerPreviewLightboxClose(() => previews?.resume());
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -275,6 +278,7 @@
 <ArchiveClose />
 <CaseStudyModal />
 <TechModal />
+<PreviewLightbox />
 
 <style>
   .archive {

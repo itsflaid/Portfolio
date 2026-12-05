@@ -55,7 +55,7 @@
 				trigger: sectionEl,
 				start: 'top bottom',
 				end: 'top 30%',
-				scrub: 0.8
+				scrub: true
 			}
 		});
 

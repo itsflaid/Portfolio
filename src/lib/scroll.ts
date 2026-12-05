@@ -1,4 +1,5 @@
 import type Lenis from 'lenis';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 let lenis: Lenis | null = null;
 
@@ -35,4 +36,13 @@ export function jumpToTop() {
 	} else {
 		window.scrollTo({ top: 0 });
 	}
+}
+
+export function refreshWhenIdle() {
+	const l = lenis;
+	if (l && l.isScrolling) {
+		setTimeout(refreshWhenIdle, 150);
+		return;
+	}
+	ScrollTrigger.refresh();
 }
