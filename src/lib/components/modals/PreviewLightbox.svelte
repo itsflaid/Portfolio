@@ -16,13 +16,36 @@
 	let videoEl: HTMLVideoElement | null = null;
 	let lastFocus: HTMLElement | null = null;
 
+	// Jangan pakai body overflow:hidden — itu mematikan position:sticky sehingga
+	// rail hitam di samping ikut hilang. Cukup hentikan Lenis + input scroll native.
+	const preventScroll = (e: Event) => {
+		if (e.cancelable) e.preventDefault();
+	};
+
+	function lockScroll() {
+		stopLenis();
+		// Lenis menambahkan class `lenis-stopped` yang bikin html overflow:clip,
+		// dan itu mematikan position:sticky pada rail. Scroll tetap terkunci oleh
+		// isStopped milik Lenis + listener wheel/touch di bawah.
+		const root = document.documentElement;
+		root.classList.remove('lenis-stopped');
+		root.style.removeProperty('overflow');
+		window.addEventListener('wheel', preventScroll, { passive: false });
+		window.addEventListener('touchmove', preventScroll, { passive: false });
+	}
+
+	function unlockScroll() {
+		window.removeEventListener('wheel', preventScroll);
+		window.removeEventListener('touchmove', preventScroll);
+		startLenis();
+	}
+
 	export async function show(p: Project) {
 		project = p;
 		lastFocus = document.activeElement as HTMLElement | null;
 		open = true;
 		mounted = true;
-		document.body.style.overflow = 'hidden';
-		stopLenis();
+		lockScroll();
 
 		await tick();
 		closeEl?.focus();
@@ -59,8 +82,7 @@
 		open = false;
 		mounted = false;
 		project = null;
-		document.body.style.overflow = '';
-		startLenis();
+		unlockScroll();
 		onPreviewLightboxClose();
 		lastFocus?.focus({ preventScroll: true });
 		lastFocus = null;
@@ -74,7 +96,11 @@
 		reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		registerPreviewLightbox(show);
 		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
+		return () => {
+			window.removeEventListener('keydown', onKey);
+			window.removeEventListener('wheel', preventScroll);
+			window.removeEventListener('touchmove', preventScroll);
+		};
 	});
 </script>
 
