@@ -131,9 +131,6 @@
 		position: fixed;
 		inset: 0;
 		z-index: 90;
-		display: grid;
-		place-items: center;
-		padding: var(--pv-gap);
 	}
 	.pv-modal__backdrop {
 		position: absolute;
@@ -148,26 +145,27 @@
 		cursor: zoom-out;
 	}
 	.pv-modal__stage {
-		position: relative;
-		z-index: 1;
+		position: absolute;
+		inset: var(--pv-gap);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 100%;
-		height: 100%;
+		overflow: hidden;
 		pointer-events: none;
 		opacity: 0;
 	}
 	/* Ukuran asli foto dipertahankan: tidak dipotong, tidak dipaksa 4:3.
-	   Hanya menyusut kalau memang lebih besar dari area layar. */
+	   Kalau tidak muat, gambar menyusut otomatis dan tetap di tengah. */
 	.pv-modal__img,
 	.pv-modal__video {
 		display: block;
+		flex: 0 1 auto;
 		pointer-events: auto;
 		width: auto;
 		height: auto;
-		max-width: 100%;
-		max-height: 100%;
+		max-width: calc(100vw - var(--pv-gap) - var(--pv-gap));
+		max-height: calc(100svh - var(--pv-gap) - var(--pv-gap));
+		margin: auto;
 		object-fit: contain;
 		background: #000;
 		box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
