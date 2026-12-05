@@ -613,11 +613,6 @@
 		flex: 0 0 auto;
 		width: 2rem;
 		height: 2rem;
-		border: 1px solid rgba(10, 10, 10, 0.18);
-		transition: border-color 0.25s ease;
-	}
-	.contact__channel:hover .contact__channel-icon {
-		border-color: rgba(241, 241, 239, 0.25);
 	}
 	.contact__channel-icon svg {
 		width: 14px;
