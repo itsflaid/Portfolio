@@ -16,13 +16,36 @@
 	let videoEl: HTMLVideoElement | null = null;
 	let lastFocus: HTMLElement | null = null;
 
+	// Jangan pakai body overflow:hidden — itu mematikan position:sticky sehingga
+	// rail hitam di samping ikut hilang. Cukup hentikan Lenis + input scroll native.
+	const preventScroll = (e: Event) => {
+		if (e.cancelable) e.preventDefault();
+	};
+
+	function lockScroll() {
+		stopLenis();
+		// Lenis menambahkan class `lenis-stopped` yang bikin html overflow:clip,
+		// dan itu mematikan position:sticky pada rail. Scroll tetap terkunci oleh
+		// isStopped milik Lenis + listener wheel/touch di bawah.
+		const root = document.documentElement;
+		root.classList.remove('lenis-stopped');
+		root.style.removeProperty('overflow');
+		window.addEventListener('wheel', preventScroll, { passive: false });
+		window.addEventListener('touchmove', preventScroll, { passive: false });
+	}
+
+	function unlockScroll() {
+		window.removeEventListener('wheel', preventScroll);
+		window.removeEventListener('touchmove', preventScroll);
+		startLenis();
+	}
+
 	export async function show(p: Project) {
 		project = p;
 		lastFocus = document.activeElement as HTMLElement | null;
 		open = true;
 		mounted = true;
-		document.body.style.overflow = 'hidden';
-		stopLenis();
+		lockScroll();
 
 		await tick();
 		closeEl?.focus();
@@ -59,8 +82,7 @@
 		open = false;
 		mounted = false;
 		project = null;
-		document.body.style.overflow = '';
-		startLenis();
+		unlockScroll();
 		onPreviewLightboxClose();
 		lastFocus?.focus({ preventScroll: true });
 		lastFocus = null;
@@ -74,7 +96,11 @@
 		reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		registerPreviewLightbox(show);
 		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
+		return () => {
+			window.removeEventListener('keydown', onKey);
+			window.removeEventListener('wheel', preventScroll);
+			window.removeEventListener('touchmove', preventScroll);
+		};
 	});
 </script>
 
@@ -131,9 +157,6 @@
 		position: fixed;
 		inset: 0;
 		z-index: 90;
-		display: grid;
-		place-items: center;
-		padding: var(--pv-gap);
 	}
 	.pv-modal__backdrop {
 		position: absolute;
@@ -148,26 +171,27 @@
 		cursor: zoom-out;
 	}
 	.pv-modal__stage {
-		position: relative;
-		z-index: 1;
+		position: absolute;
+		inset: var(--pv-gap);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 100%;
-		height: 100%;
+		overflow: hidden;
 		pointer-events: none;
 		opacity: 0;
 	}
 	/* Ukuran asli foto dipertahankan: tidak dipotong, tidak dipaksa 4:3.
-	   Hanya menyusut kalau memang lebih besar dari area layar. */
+	   Kalau tidak muat, gambar menyusut otomatis dan tetap di tengah. */
 	.pv-modal__img,
 	.pv-modal__video {
 		display: block;
+		flex: 0 1 auto;
 		pointer-events: auto;
 		width: auto;
 		height: auto;
-		max-width: 100%;
-		max-height: 100%;
+		max-width: calc(100vw - var(--pv-gap) - var(--pv-gap));
+		max-height: calc(100svh - var(--pv-gap) - var(--pv-gap));
+		margin: auto;
 		object-fit: contain;
 		background: #000;
 		box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
