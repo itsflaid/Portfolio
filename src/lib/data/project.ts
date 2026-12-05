@@ -91,8 +91,6 @@ export type Project = {
 	repo: string;
 	caseStudy?: CaseStudyContent;
 };
-
-const placeholderThumb = '/preview/image/kasbonin.webp';
 const loremProblem =
 	'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.';
 const loremSolution =
@@ -547,7 +545,7 @@ export const projects: Project[] = [
 		group: 'developer-tools',
 		title: 'OPENTASK',
 		tag: 'Local-first coordination board for AI coding agents',
-		thumb: placeholderThumb,
+		thumb: '/preview/image/opentask.webp',
 		video: '',
 		desc: 'Lets several coding agents share one task board in a repository without claiming the same task or editing the same files.',
 		techPreview: [{ name: 'TypeScript', icon: si(siTypescript) }, { name: 'Node.js', icon: si(siNodedotjs) }, { name: 'SQLite', icon: si(siSqlite) }],
@@ -591,7 +589,7 @@ export const projects: Project[] = [
 		group: 'developer-tools',
 		title: 'SKILLSTARTER',
 		tag: 'Package manager for agent skills',
-		thumb: placeholderThumb,
+		thumb: '/preview/image/skillstarter.webp',
 		video: '',
 		desc: 'Pick individual skills or presets and install them into a project for Claude Code, OpenCode, Codex, or a custom folder.',
 		techPreview: [{ name: 'TypeScript', icon: si(siTypescript) }, { name: 'Node.js', icon: si(siNodedotjs) }, { name: 'Zod', icon: si(siZod) }],
@@ -634,7 +632,7 @@ export const projects: Project[] = [
 		group: 'competition',
 		title: 'SANITAIR',
 		tag: 'DevFest Vol. 3, ITK Balikpapan',
-		thumb: placeholderThumb,
+		thumb: '/preview/image/sanitair.webp',
 		video: '',
 		desc: 'A preventive health platform for early awareness of waterborne disease risk in East Kalimantan.',
 		techPreview: [{ name: 'Next.js', icon: si(siNextdotjs) }, { name: 'Prisma', icon: si(siPrisma) }, { name: 'Leaflet', icon: si(siLeaflet) }],
@@ -677,7 +675,7 @@ export const projects: Project[] = [
 		group: 'academic',
 		title: 'PUSAT KUESIONER',
 		tag: 'Research questionnaire hub for UINSI Samarinda students',
-		thumb: placeholderThumb,
+		thumb: '/preview/image/pusat-kuesioner.webp',
 		video: '',
 		desc: 'One place to find student research questionnaires instead of links getting buried in group chats.',
 		techPreview: [{ name: 'Laravel', icon: si(siLaravel) }, { name: 'Bootstrap', icon: si(siBootstrap) }, { name: 'MySQL', icon: si(siMysql) }],
@@ -718,7 +716,7 @@ export const projects: Project[] = [
 		group: 'academic',
 		title: 'SMART CLINIC',
 		tag: 'Clinic reservation system',
-		thumb: placeholderThumb,
+		thumb: '/preview/image/smart-clinic.webp',
 		video: '',
 		desc: 'Patients book doctor slots while receptionists manage schedules, appointment status, and medical records.',
 		techPreview: [{ name: 'Vue 3', icon: si(siVuedotjs) }, { name: 'Laravel', icon: si(siLaravel) }, { name: 'MySQL', icon: si(siMysql) }],
@@ -767,7 +765,7 @@ export const projects: Project[] = [
 		group: 'academic',
 		title: 'TECHGEAR STORE',
 		tag: 'Online computer accessories store',
-		thumb: placeholderThumb,
+		thumb: '/preview/image/techgear-store.webp',
 		video: '',
 		desc: 'A simple store with cart, orders, testimonials, and an admin panel for managing products.',
 		techPreview: [{ name: 'PHP', icon: si(siPhp) }, { name: 'MySQL', icon: si(siMysql) }, { name: 'JavaScript', icon: si(siJavascript) }],

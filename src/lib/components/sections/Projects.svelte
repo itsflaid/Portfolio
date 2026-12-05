@@ -1,66 +1,50 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { gsap } from "gsap";
-  import { ScrollTrigger } from "gsap/ScrollTrigger";
-  import { projectsByGroup } from "$lib/data/project";
-  import { slideRail } from "$lib/groupRail";
+  import { projectGroups, type GroupId } from "$lib/data/project";
+  import { reveal } from "$lib/reveal";
 
-  const PREVIEW_COUNT = 3;
+  // Dibagi per kolom; di mobile urutannya dikembalikan lewat CSS order.
+  const columns: GroupId[][] = [
+    ["developer-tools", "competition"],
+    ["fullstack", "academic"],
+  ];
 
-  let sectionEl: HTMLElement;
+  const titleCase = (word: string) => word[0] + word.slice(1).toLowerCase();
 
-  onMount(() => {
-    gsap.registerPlugin(ScrollTrigger);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const ctx = gsap.context(() => {
-      sectionEl.querySelectorAll<HTMLElement>(".row").forEach((row, i) => {
-        slideRail(row, row.querySelector<HTMLElement>(".row__rail")!, i % 2 === 1, (rect, vh) => ({
-          enter: (vh - rect.top) / (vh * 0.45),
-          leave: (vh * 0.3 - rect.bottom) / (vh * 0.3),
-        }));
-
-        gsap.fromTo(
-          row.querySelectorAll(".thumb"),
-          { y: 60, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            stagger: 0.12,
-            ease: "none",
-            scrollTrigger: { trigger: row, start: "top 90%", end: "top 45%", scrub: true },
-          },
-        );
-      });
-    }, sectionEl);
-
-    return () => ctx.revert();
-  });
+  function groupOf(id: GroupId) {
+    const index = projectGroups.findIndex((g) => g.id === id);
+    const group = projectGroups[index];
+    return { ...group, index, name: group.title.map(titleCase).join(" ") };
+  }
 </script>
 
-<section class="projects" id="projects" bind:this={sectionEl}>
-  <h2 class="projects__title">PROJECTS<span class="cursor" aria-hidden="true">_</span></h2>
+<section class="projects" id="projects">
+  <h2 class="projects__title">Projects</h2>
 
-  {#each projectsByGroup as group, i}
-    <div class="row" class:row--mirror={i % 2 === 1}>
-      <div class="row__rail">
-        <h3>{group.title[0]}<br />{group.title[1]}</h3>
-        <a href="/projects#{group.id}" aria-label="See {group.title.join(' ').toLowerCase()}">See</a>
-      </div>
-      <ul class="row__thumbs">
-        {#each group.projects.slice(0, PREVIEW_COUNT) as project}
-          <li class="thumb">
-            <a href="/projects#{group.id}">
-              <span class="thumb__shot">
-                <img src={project.thumb} alt="" loading="lazy" decoding="async" />
+  <div class="projects__grid">
+    {#each columns as column}
+      <div class="projects__col">
+        {#each column.map(groupOf) as group}
+          <div class="projects__item" style:order={group.index} use:reveal>
+            <a class="card" href="/projects#{group.id}">
+              <span class="card__shot">
+                <img
+                  src="/preview/group/{group.id}.webp"
+                  alt=""
+                  width="1200"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                />
               </span>
-              <span class="thumb__name">{project.title}</span>
+              <h3>{group.name}</h3>
+              <p>{group.desc}</p>
+              <span class="card__go">See group <span aria-hidden="true">&rarr;</span></span>
             </a>
-          </li>
+          </div>
         {/each}
-      </ul>
-    </div>
-  {/each}
+      </div>
+    {/each}
+  </div>
 
   <div class="projects__all">
     <a href="/projects">See All Projects</a>
@@ -74,151 +58,105 @@
     overflow: hidden;
     background: var(--white);
     color: var(--black);
-    padding-top: clamp(4rem, 12vh, 7rem);
-  }
-  .projects__title,
-  h3 {
-    margin: 0;
-    font-family: var(--ff-display);
-    font-weight: 400;
-    line-height: 0.92;
+    padding: clamp(4rem, 12vh, 7rem) clamp(1rem, 3vw, 2.25rem);
   }
   .projects__title {
+    margin: 0 0 clamp(2.5rem, 7vw, 5rem);
     text-align: center;
-    font-size: clamp(4rem, 10vw, 8rem);
-    padding-bottom: clamp(2rem, 6vh, 3.5rem);
+    font-family: var(--ff-body);
+    font-weight: 500;
+    font-size: clamp(2.6rem, 6vw, 4.8rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
   }
-  .cursor {
-    display: inline-block;
-    animation: projects-blink 1s step-end infinite;
-  }
-
-  @keyframes projects-blink {
-    50% {
-      opacity: 0;
-    }
-  }
-  .row {
+  .projects__grid {
     display: grid;
-    grid-template-columns: 20% 80%;
-    overflow: hidden;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+    max-width: 68rem;
+    margin: 0 auto;
   }
-  .row--mirror {
-    grid-template-columns: 80% 20%;
-  }
-  .row__rail {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 1.5rem;
-    padding: 2rem 1.4vw;
-    background: var(--black);
-    color: var(--fg-dark);
-  }
-  .row--mirror .row__rail {
-    order: 2;
-  }
-  h3 {
-    font-size: clamp(1.45rem, 3.4vw, 3.4rem);
-  }
-  .row__rail a {
-    color: inherit;
-    font-family: var(--ff-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    text-decoration: none;
-    border-bottom: 1px solid rgba(241, 241, 239, 0.4);
-    padding-bottom: 3px;
-  }
-  .row__rail a:hover {
-    border-bottom-color: var(--fg-dark);
-  }
-  .row__thumbs {
-    list-style: none;
-    margin: 0;
-    padding: clamp(2rem, 6vh, 3.5rem) clamp(1rem, 4vw, 4rem);
+  .projects__col {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-content: center;
-    gap: clamp(0.75rem, 1.8vw, 1.75rem);
-    min-width: 0;
+    gap: 1rem;
   }
-  .thumb a {
+  .projects__col + .projects__col {
+    margin-top: clamp(3rem, 10vw, 8.5rem);
+  }
+  .card {
     display: block;
+    padding: 0.75rem 0.75rem 1.5rem;
+    border-radius: 24px;
+    background: #f6f6f3;
     color: inherit;
     text-decoration: none;
   }
-  .thumb__shot {
+  .card__shot {
     display: block;
-    aspect-ratio: 16 / 10;
     overflow: hidden;
-    background: var(--accent-ph);
-    box-shadow: 0 16px 32px rgba(10, 10, 10, 0.1);
+    aspect-ratio: 4 / 3;
+    border-radius: 15px;
   }
-  .thumb__shot img {
+  .card__shot img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.4s ease;
+    transition: scale 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  .thumb a:hover img {
-    transform: scale(1.04);
+  .card:hover img,
+  .card:focus-visible img {
+    scale: 1.06;
   }
-  .thumb__name {
-    display: block;
-    margin-top: 0.7rem;
-    font-family: var(--ff-display);
-    font-size: clamp(1rem, 1.6vw, 1.5rem);
+  h3 {
+    margin: 1.25rem 0.4rem 0.45rem;
+    font-family: var(--ff-body);
+    font-weight: 600;
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+    letter-spacing: -0.015em;
+  }
+  p {
+    margin: 0 0.4rem 1rem;
+    font-family: var(--ff-body);
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+  .card__go {
+    margin: 0 0.4rem;
+    font-family: var(--ff-body);
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  .card__go span {
+    display: inline-block;
+    transition: translate 0.25s;
+  }
+  .card:hover .card__go span {
+    translate: 5px 0;
   }
   .projects__all {
-    text-align: center;
-    padding: clamp(3.5rem, 10vh, 6rem) 1.5rem;
+    display: flex;
+    justify-content: center;
+    margin-top: clamp(3rem, 8vh, 5rem);
   }
   .projects__all a {
-    display: inline-block;
-    padding: 0.85rem 1.75rem;
+    padding: 0.8rem 1.35rem;
+    border-radius: 99px;
     background: var(--black);
-    color: var(--white);
-    font-family: var(--ff-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
+    color: var(--fg-dark);
+    font-family: var(--ff-body);
+    font-weight: 600;
+    font-size: 0.92rem;
     text-decoration: none;
   }
-  .projects__all a:hover {
-    background: var(--accent-ph);
-  }
 
-  @media (max-width: 599px) {
-    .row,
-    .row--mirror {
+  @media (max-width: 700px) {
+    .projects__grid {
       grid-template-columns: 1fr;
     }
-    .row--mirror .row__rail {
-      order: 0;
-    }
-    .row__rail {
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1.25rem;
-    }
-    h3 {
-      font-size: 1.8rem;
-    }
-    .row__thumbs {
-      gap: 0.6rem;
-      padding: 1.25rem 1.25rem 2.25rem;
-    }
-    .thumb__name {
-      font-size: 0.85rem;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .cursor {
-      animation: none;
+    .projects__col {
+      display: contents;
     }
   }
 </style>
