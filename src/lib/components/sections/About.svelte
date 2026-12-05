@@ -1,83 +1,101 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import { reveal } from '$lib/reveal';
-
-	const facts = [
-		{ k: 'LOCATION', v: 'Kutai Kartanegara, East Kalimantan' },
-		{ k: 'MAIN STACK', v: 'TypeScript · Next.js · PostgreSQL' },
-		{ k: 'STATUS', v: 'Inform Systems Student · 5th Semester' },
-		{ k: 'EXPERIENCE', v: 'Self-Taught since late 2024' }
+	// Tiap cerita diambil dari studi kasus proyeknya.
+	const stories = [
+		{
+			id: 'chatme',
+			name: 'ChatMe',
+			text: 'I kept using WhatsApp to remember tasks and errands, so I built a chat made for notes.'
+		},
+		{
+			id: 'dailyfit',
+			name: 'DailyFit',
+			text: 'My workout lists kept piling up in chats, so I built one place to plan and track them.'
+		},
+		{
+			id: 'devnote',
+			name: 'DevNote',
+			text: 'I kept reopening old projects to copy code, so I built a home for my snippets.'
+		},
+		{
+			id: 'devmap',
+			name: 'DevMap',
+			text: 'AI agents kept losing track of my codebase, so I built a tool that maps it for them.'
+		}
 	];
 
-	let line1El: HTMLElement;
-	let line2El: HTMLElement;
+	const facts = [
+		'Information Systems student, 5th semester',
+		'Self-taught since late 2024',
+		'Mostly TypeScript, Next.js, and PostgreSQL',
+		'Based in Kutai Kartanegara, East Kalimantan'
+	];
 
-	onMount(() => {
-		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (reduceMotion) return;
+	let active: string | null = null;
 
-		gsap.registerPlugin(ScrollTrigger);
-
-		const lines = [line1El, line2El];
-		const headEl = line1El.closest('.about__head') as HTMLElement;
-		gsap.set(lines, { yPercent: 110 });
-
-		const tl = gsap.timeline({
-			scrollTrigger: {
-				trigger: headEl,
-				start: 'top 85%',
-				end: 'bottom 30%',
-				toggleActions: 'play reverse play reverse'
-			}
-		});
-
-		tl.to(lines, { yPercent: 0, duration: 0.9, stagger: 0.14, ease: 'power4.out' });
-
-		return () => {
-			tl.scrollTrigger?.kill();
-			tl.kill();
-		};
-	});
+	// Mouse sudah aktif lewat hover, jadi klik tidak boleh mematikannya lagi.
+	const pick = (e: MouseEvent, id: string) => {
+		const byMouse = (e as PointerEvent).pointerType === 'mouse';
+		active = byMouse || active !== id ? id : null;
+	};
 </script>
 
 <section class="about" id="about">
 	<div class="about__inner">
-		<div class="about__masthead">
-			<header class="about__head">
-				<h2 class="about__title">
-					<span class="about__line-mask">
-						<span class="about__line" bind:this={line1El}>ME, BEHIND</span>
-					</span>
-					<span class="about__line-mask">
-						<span class="about__line about__line--outline" bind:this={line2El}
-							>THE CODE<span class="about__cursor" aria-hidden="true">_</span></span
-						>
-					</span>
-				</h2>
-			</header>
-
-			<div class="about__intro" use:reveal={{ delay: 0.1 }}>
-				<p class="about__bio">
-					I'm an otodidakers developer, building web applications from real-world problems and
-					ideas I personally encounter.
-				</p>
-				<p class="about__bio about__bio--muted">
-					I enjoy turning those ideas into useful, practical products that I can actually use
-					myself.
-				</p>
-			</div>
+		<div class="about__head">
+			<h2>About me</h2>
+			<p>I learn by building, and most of what I build starts with something that bothered me.</p>
 		</div>
 
-		<dl class="about__facts">
-			{#each facts as f, i}
-				<div class="about__fact" use:reveal={{ delay: 0.06 * i }}>
-					<dt><span class="about__fact-index" aria-hidden="true">0{i + 1}</span>{f.k}</dt>
-					<dd>{f.v}</dd>
-				</div>
+		<figure class="about__frame">
+			<img
+				class="about__photo"
+				class:is-on={!active}
+				src="/about/presenting.webp"
+				alt="Muhammad Fadil during a presentation"
+				loading="lazy"
+				decoding="async"
+			/>
+			{#each stories as story}
+				<img
+					class="about__shot"
+					class:is-on={active === story.id}
+					src="/preview/image/{story.id}.webp"
+					alt={active === story.id ? `${story.name} screenshot` : ''}
+					loading="lazy"
+					decoding="async"
+				/>
 			{/each}
-		</dl>
+		</figure>
+
+		<ul class="about__stories">
+			{#each stories as story}
+				<li>
+					<button
+						type="button"
+						aria-pressed={active === story.id}
+						onclick={(e) => pick(e, story.id)}
+						onpointerenter={(e) => e.pointerType === 'mouse' && (active = story.id)}
+						onpointerleave={(e) => e.pointerType === 'mouse' && (active = null)}
+					>
+						<strong>{story.name}</strong>
+						<span>{story.text}</span>
+					</button>
+					<img
+						class="about__inline"
+						src="/preview/image/{story.id}.webp"
+						alt="{story.name} screenshot"
+						loading="lazy"
+						decoding="async"
+					/>
+				</li>
+			{/each}
+		</ul>
+
+		<ul class="about__facts">
+			{#each facts as fact}
+				<li>{fact}</li>
+			{/each}
+		</ul>
 	</div>
 </section>
 
@@ -85,147 +103,168 @@
 	.about {
 		position: relative;
 		z-index: 2;
-		overflow: hidden;
 		background: var(--black);
 		color: var(--fg-dark);
-		padding: clamp(5rem, 11vw, 9rem) clamp(1.1rem, 2.6vw, 2.25rem);
+		padding: clamp(5rem, 10vw, 8rem) clamp(1.1rem, 4vw, 3rem);
+		font-family: var(--ff-body);
 	}
 	.about__inner {
-		max-width: 96rem;
+		max-width: 74rem;
 		margin: 0 auto;
 		display: grid;
-		gap: clamp(3rem, 7vw, 6rem);
-	}
-	.about__masthead {
-		display: grid;
-		grid-template-columns: repeat(12, minmax(0, 1fr));
-		align-items: end;
-		gap: clamp(2rem, 4vw, 3.5rem) clamp(1rem, 2vw, 2rem);
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		grid-template-areas:
+			'head frame'
+			'stories frame'
+			'facts facts';
+		grid-template-rows: auto 1fr auto;
+		column-gap: clamp(2rem, 5vw, 5rem);
+		row-gap: 2.5rem;
 	}
 	.about__head {
-		grid-column: 1 / 8;
+		grid-area: head;
 	}
-	.about__title {
-		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		font-size: clamp(4rem, 9.5vw, 9.5rem);
-		line-height: 0.84;
-		letter-spacing: 0.005em;
-		text-transform: uppercase;
-	}
-	.about__line-mask {
-		display: block;
-		overflow: hidden;
-	}
-	.about__line {
-		display: block;
-		will-change: transform;
-	}
-	.about__line--outline {
-		padding-left: clamp(1rem, 4vw, 3.5rem);
-		color: transparent;
-		-webkit-text-stroke: clamp(1px, 0.09vw, 1.5px) rgba(241, 241, 239, 0.8);
-	}
-	.about__cursor {
-		color: var(--fg-dark);
-		-webkit-text-stroke: 0;
-		animation: blink 1.1s steps(1) infinite;
-	}
-	.about__intro {
-		grid-column: 8 / -1;
-		display: flex;
-		flex-direction: column;
-		gap: 0.85rem;
-		padding: 0 0 0.35rem clamp(1rem, 1.5vw, 1.4rem);
-		border-left: 1px solid rgba(241, 241, 239, 0.22);
-	}
-	.about__bio {
-		margin: 0;
-		font-family: var(--ff-body);
+	h2 {
+		margin: 0 0 1.25rem;
 		font-weight: 500;
-		font-size: clamp(1.05rem, 1.25vw, 1.3rem);
-		line-height: 1.6;
-		letter-spacing: -0.005em;
-		color: var(--fg-dark);
-		text-wrap: pretty;
+		font-size: clamp(2.6rem, 5.5vw, 4.8rem);
+		line-height: 1.04;
+		letter-spacing: -0.035em;
 	}
-	.about__bio--muted {
-		color: rgba(241, 241, 239, 0.62);
+	.about__head p {
+		max-width: 30rem;
+		margin: 0;
+		font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+		line-height: 1.45;
+		text-wrap: balance;
+	}
+	.about__frame {
+		grid-area: frame;
+		position: relative;
+		align-self: center;
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		margin: 0;
+		overflow: hidden;
+		border-radius: 24px;
+		background: #1c1c1a;
+	}
+	.about__frame img {
+		position: absolute;
+		opacity: 0;
+		transition:
+			opacity 0.35s ease,
+			translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.about__frame img.is-on {
+		opacity: 1;
+		translate: 0 0;
+	}
+	.about__photo {
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	/* Screenshot ditampilkan utuh, tidak di-crop mengikuti bingkai potret. */
+	.about__shot {
+		top: 50%;
+		left: 6%;
+		width: 88%;
+		height: auto;
+		margin-top: -22%;
+		border-radius: 10px;
+		translate: 0 16px;
+	}
+	.about__stories,
+	.about__facts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.about__stories {
+		grid-area: stories;
+		align-self: end;
+	}
+	.about__stories button {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr);
+		gap: 1rem;
+		width: 100%;
+		padding: 1.1rem 0;
+		border: 0;
+		border-top: 1px solid rgba(241, 241, 239, 0.16);
+		background: none;
+		color: rgba(241, 241, 239, 0.6);
+		font: inherit;
+		line-height: 1.55;
+		text-align: left;
+		cursor: pointer;
+		transition: color 0.25s;
+	}
+	.about__stories strong {
+		color: var(--fg-dark);
+		font-weight: 600;
+	}
+	.about__stories button[aria-pressed='true'] {
+		color: var(--fg-dark);
+		border-top-color: var(--fg-dark);
+	}
+	.about__inline {
+		display: none;
 	}
 	.about__facts {
-		margin: 0;
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 1.75rem clamp(1rem, 2vw, 2rem);
-		padding-top: clamp(1.1rem, 2vw, 1.5rem);
-		border-top: 1px solid rgba(241, 241, 239, 0.18);
-	}
-	.about__fact {
+		grid-area: facts;
 		display: flex;
-		flex-direction: column;
-		gap: 0.45rem;
-	}
-	.about__fact dt {
-		display: flex;
-		align-items: baseline;
-		gap: 0.5rem;
-		font-family: var(--ff-mono);
-		font-size: 0.62rem;
-		letter-spacing: 0.1em;
-		color: var(--gray);
-	}
-	.about__fact-index {
-		font-size: 0.56rem;
-		letter-spacing: 0.06em;
-		color: rgba(241, 241, 239, 0.35);
-	}
-	.about__fact dd {
-		margin: 0;
-		font-family: var(--ff-body);
-		font-size: clamp(0.9rem, 1.1vw, 1rem);
-		line-height: 1.45;
-		color: var(--fg-dark);
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.75rem 2rem;
+		margin-top: 1rem;
+		color: rgba(241, 241, 239, 0.6);
+		font-size: 0.95rem;
 	}
 
-	@keyframes blink {
-		50% {
-			opacity: 0;
+	@media (max-width: 820px) {
+		.about__inner {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				'head'
+				'frame'
+				'stories'
+				'facts';
+			grid-template-rows: none;
 		}
-	}
-
-	@media (max-width: 860px) {
-		.about__masthead {
-			grid-template-columns: 1fr;
-			align-items: start;
-			gap: 2rem;
+		.about__frame {
+			aspect-ratio: 1;
 		}
-		.about__head,
-		.about__intro {
-			grid-column: 1;
+		/* Di layar sempit bingkainya sudah lewat saat daftar dibaca, jadi screenshot ikut tiap cerita. */
+		.about__frame .about__shot {
+			display: none;
 		}
-		.about__intro {
-			max-width: 34rem;
+		.about__frame .about__photo {
+			opacity: 1;
+		}
+		.about__inline {
+			display: block;
+			width: 100%;
+			height: auto;
+			margin-bottom: 1.25rem;
+			border-radius: 12px;
+		}
+		.about__stories button {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.25rem;
+			color: var(--fg-dark);
+			cursor: default;
 		}
 		.about__facts {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	@media (max-width: 520px) {
-		.about__line--outline {
-			padding-left: 0.75rem;
-		}
-		.about__facts {
-			grid-template-columns: 1fr;
-			row-gap: 1.25rem;
+			flex-direction: column;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.about__line {
-			transform: none;
-		}
-		.about__cursor {
-			animation: none;
+		.about__frame img {
+			transition: none;
+			translate: 0 0;
 		}
 	}
 </style>

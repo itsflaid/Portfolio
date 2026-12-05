@@ -190,7 +190,7 @@
 		padding: 0 1rem;
 		font-family: var(--ff-body);
 		font-weight: 500;
-		font-size: clamp(2rem, min(5.2vw, 8.5vh), 4.8rem);
+		font-size: clamp(2.5rem, min(6.4vw, 10vh), 5.9rem);
 		line-height: 1.04;
 		letter-spacing: -0.035em;
 	}
@@ -201,7 +201,7 @@
 		display: inline-block;
 	}
 	.hero__fan {
-		--card: min(15vw, 24vh, 210px);
+		--card: min(17.5vw, 27vh, 250px);
 		position: relative;
 		width: 100%;
 		height: calc(var(--card) * 1.45);
@@ -287,7 +287,7 @@
 
 	@media (max-width: 640px) {
 		.hero__fan {
-			--card: 27vw;
+			--card: 31vw;
 		}
 		.hero__tag {
 			font-size: 0.62rem;

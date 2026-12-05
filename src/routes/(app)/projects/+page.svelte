@@ -32,6 +32,9 @@
     inLanguage: "en",
   };
 
+  const titleCase = (words: string[]) =>
+    words.map((w) => w[0] + w.slice(1).toLowerCase()).join(" ");
+
   let pageEl: HTMLElement;
   let outroEl: HTMLElement;
   let outroLine1El: HTMLElement;
@@ -220,10 +223,10 @@
 
 <main class="archive" bind:this={pageEl}>
   <header class="archive__intro">
-    <h1>PROJECTS<span class="cursor" aria-hidden="true">_</span></h1>
+    <h1>Projects<span class="cursor" aria-hidden="true">_</span></h1>
     <nav aria-label="Project groups">
       {#each projectsByGroup as group}
-        <a href="#{group.id}" onclick={(e) => jump(e, group.id)}>{group.title.join(" ")}</a>
+        <a href="#{group.id}" onclick={(e) => jump(e, group.id)}>{titleCase(group.title)}</a>
       {/each}
     </nav>
   </header>
@@ -232,7 +235,7 @@
     <section class="group" class:group--mirror={i % 2 === 1} id={group.id}>
       <div class="group__rail">
         <span class="group__count">0{i + 1} / 0{projectsByGroup.length}</span>
-        <h2>{group.title[0]}<br />{group.title[1]}</h2>
+        <h2>{titleCase([group.title[0]])}<br />{titleCase([group.title[1]])}</h2>
         <p>{group.desc}</p>
       </div>
       <ul class="group__list">
@@ -247,10 +250,10 @@
     <div class="outro__content">
       <h2 class="outro__heading">
         <span class="line-mask"
-          ><span class="line" bind:this={outroLine1El}>SMALLER</span></span
+          ><span class="line" bind:this={outroLine1El}>Smaller</span></span
         >
         <span class="line-mask"
-          ><span class="line" bind:this={outroLine2El}>BUILDS_</span></span
+          ><span class="line" bind:this={outroLine2El}>builds_</span></span
         >
       </h2>
       <p class="outro__sub" bind:this={outroSubEl}>
@@ -300,11 +303,11 @@
   }
   .outro__heading {
     margin: 0;
-    font-family: var(--ff-display);
-    font-weight: 400;
-    line-height: 0.95;
-    letter-spacing: 0.01em;
-    font-size: clamp(2.6rem, 7vw, 5.5rem);
+    font-family: var(--ff-body);
+    font-weight: 500;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    font-size: clamp(2.2rem, 5.6vw, 4.4rem);
   }
   .line-mask { display: block; overflow: hidden; }
   .line { display: block; transform: translateY(105%); }
@@ -356,13 +359,17 @@
   .archive__intro h1,
   .group__rail h2 {
     margin: 0;
-    font-family: var(--ff-display);
-    font-weight: 400;
-    line-height: 0.92;
+    font-family: var(--ff-body);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-size: clamp(1.4rem, 2.8vw, 2.7rem);
   }
   .archive__intro h1 {
-    font-size: clamp(4rem, 10vw, 8rem);
-  }
+    font-size: clamp(3rem, 7vw, 5.6rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+   }
   .archive__intro h1 .cursor {
     display: inline-block;
     animation: archive-blink 1s step-end infinite;
@@ -383,10 +390,11 @@
   .archive__intro a {
     color: inherit;
     text-decoration: none;
-    font-family: var(--ff-display);
-    font-size: 1.4rem;
-    letter-spacing: 0.03em;
-  }
+    font-family: var(--ff-body);
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+   }
   .archive__intro a:hover {
     opacity: 0.55;
   }
@@ -419,7 +427,7 @@
     color: var(--fg-dark);
   }
   .group__rail h2 {
-    font-size: clamp(1.45rem, 3.5vw, 4rem);
+    font-size: clamp(1.4rem, 2.8vw, 2.7rem);
   }
   .group__rail p {
     margin: 0;

@@ -117,10 +117,10 @@
 		<div class="skills__dark-bg"></div>
 		<div class="skills__dark-content">
 			<h2 class="skills__heading" bind:this={headingEl}>
-				<span class="line-mask"><span class="line" bind:this={line1El}>WHAT I</span></span>
+				<span class="line-mask"><span class="line" bind:this={line1El}>What I</span></span>
 				<span class="line-mask"
 					><span class="line" bind:this={line2El}
-						>USE<span class="cursor" bind:this={cursorEl}>_</span></span
+						>use<span class="cursor" bind:this={cursorEl}>_</span></span
 					></span
 				>
 			</h2>
@@ -198,11 +198,11 @@
 	}
 	.skills__heading {
 		margin: 0;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		font-size: clamp(4rem, 10vw, 9rem);
-		line-height: 0.88;
-		letter-spacing: 0.005em;
+		font-family: var(--ff-body);
+		font-weight: 500;
+		font-size: clamp(3rem, 7vw, 6.4rem);
+		line-height: 1.04;
+		letter-spacing: -0.035em;
 	}
 	.line-mask {
 		display: block;
@@ -265,10 +265,10 @@
 		order: 2;
 		margin: 0;
 		flex: 0 0 auto;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		font-size: clamp(1.6rem, 2.4vw, 2.1rem);
-		letter-spacing: 0.02em;
+		font-family: var(--ff-body);
+		font-weight: 600;
+		font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+		letter-spacing: -0.015em;
 	}
 	.skills__items {
 		list-style: none;

@@ -322,11 +322,11 @@
 	}
 	.nav__menu-label {
 		display: block;
-		font-family: var(--ff-display);
-		font-weight: 400;
-		line-height: 0.95;
-		letter-spacing: 0.01em;
-		font-size: clamp(2.2rem, 10vw, 3.8rem);
+		font-family: var(--ff-body);
+		font-weight: 500;
+		line-height: 1.1;
+		letter-spacing: -0.03em;
+		font-size: clamp(2rem, 8.5vw, 3.2rem);
 		color: var(--fg-dark);
 		transition: color 0.3s ease;
 	}
