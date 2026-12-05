@@ -30,8 +30,8 @@
                 <img
                   src="/preview/group/{group.id}.webp"
                   alt=""
-                  width="1200"
-                  height="900"
+                  width="1672"
+                  height="941"
                   loading="lazy"
                   decoding="async"
                 />
@@ -95,7 +95,7 @@
   .card__shot {
     display: block;
     overflow: hidden;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
     border-radius: 15px;
   }
   .card__shot img {
@@ -107,7 +107,7 @@
   }
   .card:hover img,
   .card:focus-visible img {
-    scale: 1.06;
+    scale: 1.03;
   }
   h3 {
     margin: 1.25rem 0.4rem 0.45rem;
