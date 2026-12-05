@@ -42,21 +42,11 @@
 
 		lenis.on('scroll', ScrollTrigger.update);
 
-		// Batas delta per tick (ms) yang diteruskan ke Lenis. Kalau main thread macet
-		// lebih lama, sisanya dibuang supaya scroll tidak meloncat jauh saat frame kembali jalan.
-		const MAX_RAF_STEP_MS = 50;
-		let virtualTime = 0;
-		let lastRealTime = 0;
-
-		const raf = (time: number) => {
-			const realTime = time * 1000;
-			const rawDelta = lastRealTime === 0 ? 0 : realTime - lastRealTime;
-			lastRealTime = realTime;
-			virtualTime += Math.min(rawDelta, MAX_RAF_STEP_MS);
-			lenis?.raf(virtualTime);
-		};
+		// Satu jam untuk Lenis dan GSAP. `time` dari ticker sudah dihaluskan lagSmoothing:
+		// gap frame > 50 ms dihitung 33 ms oleh KEDUANYA.
+		const raf = (time: number) => lenis?.raf(time * 1000);
 		gsap.ticker.add(raf);
-		gsap.ticker.lagSmoothing(0);
+		gsap.ticker.lagSmoothing(50, 33);
 
 		return () => {
 			cancelled = true;
