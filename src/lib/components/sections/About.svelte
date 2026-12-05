@@ -102,6 +102,8 @@
 
 				layer();
 				gsap.set(words, { opacity: 0.14 });
+				gsap.set(q('.shade'), { autoAlpha: 1 });
+				gsap.set(q('.intro'), { autoAlpha: 0 });
 				gsap.set(q('.intro__extra'), { autoAlpha: 0, scale: 0.6 });
 				const tl = gsap.timeline({
 					defaults: { ease: 'power2.inOut', immediateRender: false },
@@ -113,7 +115,7 @@
 						invalidateOnRefresh: true,
 						onUpdate: (self) => {
 							// Kartu terbang selalu foto Events, jadi tab dikembalikan sebelum mereka muncul lagi.
-							if (self.progress * tl.duration() < 6 && album !== 'events') album = 'events';
+							if (self.progress * tl.duration() < 6.6 && album !== 'events') album = 'events';
 						}
 					}
 				});
@@ -123,24 +125,27 @@
 					const fanned = () => fan(stageEl, fanY(), i);
 					gsap.set(el, stacked());
 					tl.fromTo(el, live(stacked), { ...live(fanned), duration: 1 }, 0)
-						.fromTo(el, live(fanned), { ...live(() => stair(i)), duration: 1 }, 2.9 + i * 0.02)
-						.set(el, { zIndex: i + 1 }, 3.3)
-						.fromTo(el, live(() => stair(i)), { ...live(() => grid(i)), duration: 1 }, 4.9);
+						.fromTo(el, live(fanned), { ...live(() => stair(i)), duration: 1 }, 3.5 + i * 0.02)
+						.set(el, { zIndex: i + 1 }, 3.9)
+						.fromTo(el, live(() => stair(i)), { ...live(() => grid(i)), duration: 1 }, 5.5);
 				});
 
-				tl.fromTo(words, { opacity: 0.14 }, { opacity: 1, duration: 0.3, stagger: 0.07, ease: 'none' }, 0.3)
-					.fromTo(q('.intro__extra'), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, stagger: 0.12 }, 0.7)
-					.fromTo(q('.intro'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4 }, 2.7)
-					.fromTo(q('.note'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.4, immediateRender: true }, 3.7)
-					.fromTo(q('.note'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.3 }, 4.7)
+				// Latar hitam memudar selagi kartu mengipas, teks baru muncul setelahnya.
+				tl.fromTo(q('.shade'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7, ease: 'sine.inOut' }, 0.5)
+					.fromTo(q('.intro'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 1)
+					.fromTo(words, { opacity: 0.14 }, { opacity: 1, duration: 0.3, stagger: 0.06, ease: 'none' }, 1.15)
+					.fromTo(q('.intro__extra'), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, stagger: 0.12 }, 1.5)
+					.fromTo(q('.intro'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4 }, 3.3)
+					.fromTo(q('.note'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.4, immediateRender: true }, 4.3)
+					.fromTo(q('.note'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.3 }, 5.3)
 					// Logo tidak punya slot di grid.
-					.fromTo(cards[6], { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4 }, 5.2)
-					.fromTo(q('.final__copy'), { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.6, immediateRender: true }, 5.4)
-					.fromTo(q('.panel__chrome'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, immediateRender: true }, 5.4)
+					.fromTo(cards[6], { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4 }, 5.8)
+					.fromTo(q('.final__copy'), { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.6, immediateRender: true }, 6)
+					.fromTo(q('.panel__chrome'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, immediateRender: true }, 6)
 					// Begitu kartu menempati slot, diganti grid asli yang bisa pindah tab.
-					.fromTo(q('.panel__grid'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01, immediateRender: true }, 5.98)
-					.fromTo(deckEl, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.01 }, 5.99)
-					.to({}, { duration: 0.8 }, 6);
+					.fromTo(q('.panel__grid'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01, immediateRender: true }, 6.58)
+					.fromTo(deckEl, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.01 }, 6.59)
+					.to({}, { duration: 0.8 }, 6.6);
 
 				return () => {
 					album = 'events';
@@ -167,6 +172,12 @@
 					gsap.set(el, stacked());
 					spread.fromTo(el, live(stacked), { ...live(() => fan(deckEl, cy(), i)), immediateRender: false }, 0);
 				});
+				gsap
+					.timeline({
+						scrollTrigger: { trigger: sectionEl, start: 'top 35%', end: 'top -10%', scrub: true }
+					})
+					.fromTo(q('.shade'), { autoAlpha: 1 }, { autoAlpha: 0, ease: 'sine.inOut' })
+					.fromTo(q('.intro'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 0.45);
 				gsap.fromTo(
 					words,
 					{ opacity: 0.14 },
@@ -174,7 +185,7 @@
 						opacity: 1,
 						stagger: 0.1,
 						ease: 'none',
-						scrollTrigger: { trigger: q('.intro__text')[0], start: 'top 85%', end: 'bottom 55%', scrub: true }
+						scrollTrigger: { trigger: q('.intro__text')[0], start: 'top 60%', end: 'bottom 55%', scrub: true }
 					}
 				);
 			}
@@ -201,6 +212,7 @@
 
 <section class="about" id="about" bind:this={sectionEl}>
 	<div class="stage" bind:this={stageEl}>
+		<div class="shade" aria-hidden="true"></div>
 		<div class="deck" bind:this={deckEl} aria-hidden="true">
 			{#each numbers as n}
 				<div class="card"><img src="/about/event{n}.webp" alt="" decoding="async" /></div>
@@ -289,7 +301,15 @@
 		font-family: var(--ff-body);
 	}
 	.stage {
+		position: relative;
 		padding: 4rem 1.25rem 5rem;
+	}
+	.shade {
+		position: absolute;
+		inset: 0;
+		background: var(--black);
+		visibility: hidden;
+		pointer-events: none;
 	}
 
 	.deck {
@@ -318,6 +338,8 @@
 		display: grid;
 		place-items: center;
 		background: var(--black);
+		outline: 1px solid rgba(241, 241, 239, 0.22);
+		outline-offset: -1px;
 	}
 	.card--logo img {
 		width: 52%;
@@ -557,7 +579,7 @@
 	/* Versi bertahap: panggung menempel di layar dan digerakkan scroll. */
 	@media (min-width: 861px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
 		.about {
-			height: 620vh;
+			height: 680vh;
 		}
 		.stage {
 			position: sticky;
