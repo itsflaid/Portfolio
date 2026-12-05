@@ -619,6 +619,7 @@ export const projects: Project[] = [
 				]
 			}
 		],
+		npm: 'https://www.npmjs.com/package/skillstarter',
 		repo: 'https://github.com/itsflaid/SkillStarter',
 		caseStudy: {
 			problem: { en: loremProblem, id: loremProblem },

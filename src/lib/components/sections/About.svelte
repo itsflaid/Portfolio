@@ -7,7 +7,7 @@
 	// Ganti foto cukup dengan menimpa file di static/about (event1..6, daily1..6).
 	const albums = [
 		{ id: 'events', label: 'Events', file: 'event' },
-		{ id: 'daily', label: 'Daily', file: 'daily' }
+		{ id: 'daily', label: 'Random', file: 'daily' }
 	];
 	const numbers = [1, 2, 3, 4, 5, 6];
 	let album = 'events';

@@ -2,6 +2,7 @@
   import type { Project } from "$lib/data/project";
   import { openCaseStudyModal } from "$lib/caseStudy";
   import { openTechModal } from "$lib/techModal";
+  import { openPreviewLightbox } from "$lib/previewLightbox";
 
   let {
     project,
@@ -45,6 +46,21 @@
         </video>
       {/if}
     </div>
+    <button
+      type="button"
+      class="media__open"
+      aria-label={`Open ${project.title} preview`}
+      onclick={() => {
+        pause();
+        openPreviewLightbox(project);
+      }}
+    >
+      <span class="media__open-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"
+          ><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" /></svg
+        >
+      </span>
+    </button>
   </div>
   <div class="project__info">
     <div class="project__index-row">
@@ -218,6 +234,59 @@
   }
   :global(.media__pan.is-video) .media__img { opacity: 0; }
   :global(.media__pan.is-video) .media__video { opacity: 1; }
+
+  .media__open {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--white);
+    cursor: zoom-in;
+  }
+  .media__open:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .media__open-icon {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: rgba(10, 10, 10, 0.55);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+  }
+  .media__open-icon svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .project__media:hover .media__open-icon,
+  .media__open:focus-visible .media__open-icon {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (hover: none) {
+    .media__open-icon {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   .project:hover .project__media { transform: scale(1.02); }
 
