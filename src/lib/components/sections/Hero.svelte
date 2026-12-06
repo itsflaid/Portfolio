@@ -33,6 +33,7 @@
 		const q = gsap.utils.selector(frameEl);
 		const els = q('.hero__card') as HTMLElement[];
 		const front = els[els.length - 1];
+		const behind = els.slice(0, -1);
 
 		function pose(i: number) {
 			const size = els[0].offsetWidth;
@@ -55,6 +56,7 @@
 				intro?.kill();
 				settled = false;
 				gsap.set(els, { x: 0, y: 0, rotation: (i: number) => (i - mid) * 1.2, opacity: 0 });
+				gsap.set(behind, { '--shadow': 0 });
 				gsap.set(q('.hero__tag'), { opacity: 0, scale: 0.4 });
 
 				intro = gsap
@@ -70,7 +72,7 @@
 						{ y: 0, rotation: 3, opacity: 1, duration: 0.8, ease: 'power3.out' },
 						0.45
 					)
-					.set(els, { opacity: 1 })
+					.addLabel('spread', '+=0.1')
 					.to(
 						els,
 						{
@@ -80,8 +82,10 @@
 							duration: 1,
 							ease: 'expo.inOut'
 						},
-						'+=0.1'
+						'spread'
 					)
+					// Kartu belakang dan bayangannya baru muncul seiring menyebar, tidak menumpuk dulu.
+					.to(behind, { opacity: 1, '--shadow': 0.18, duration: 1, ease: 'expo.inOut' }, 'spread')
 					.to(q('.hero__tag'), { opacity: 1, scale: 1, duration: 0.45, stagger: 0.12, ease: 'back.out(2)' }, '-=0.2')
 					.fromTo(
 						q('.hero__fade'),
@@ -215,7 +219,7 @@
 		height: var(--card);
 		margin: calc(var(--card) / -2) 0 0 calc(var(--card) / -2);
 		border-radius: calc(var(--card) * 0.08);
-		box-shadow: 0 10px 28px rgba(10, 10, 10, 0.18);
+		box-shadow: 0 10px 28px rgba(10, 10, 10, var(--shadow, 0.18));
 	}
 	.hero__card img {
 		display: block;
