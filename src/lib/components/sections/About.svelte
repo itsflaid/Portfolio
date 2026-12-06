@@ -378,7 +378,10 @@
 		width: 1.15em;
 		height: 1.15em;
 		border-radius: 50%;
-		vertical-align: -0.22em;
+		/* Baseline kotak grid mengikuti svg-nya, jadi ditengahkan lewat middle. */
+		vertical-align: middle;
+		position: relative;
+		top: -0.07em;
 		color: #fff;
 	}
 	.chip--code {
