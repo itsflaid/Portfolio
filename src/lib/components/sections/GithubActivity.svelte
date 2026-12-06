@@ -64,7 +64,7 @@
 	let starsNumEl: HTMLElement;
 	let followersNumEl: HTMLElement;
 
-	let dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+	const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 	function levelFor(count: number) {
 		if (count === 0) return 0;

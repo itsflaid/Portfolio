@@ -1,0 +1,17 @@
+{
+  "agents": [
+    "opencode"
+  ],
+  "presets": [],
+  "skills": [
+    "gsap-core",
+    "gsap-timeline",
+    "gsap-scrolltrigger",
+    "karpathy-guidelines",
+    "anti-slop-comments",
+    "svelte-core-bestpractices",
+    "gsap-frameworks",
+    "web-design-guidelines",
+    "accessibility-engineering"
+  ]
+}

@@ -10,7 +10,7 @@
 	let open = false;
 	let mounted = false;
 	let menuEl: HTMLElement;
-	let dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+	const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 	let reduceMotion = false;
 
 	function go(e: MouseEvent, href: string) {
