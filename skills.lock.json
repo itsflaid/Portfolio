@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "notes": {},
+  "skills": {
+    "accessibility-engineering": {
+      "source": "github:addyosmani/agent-skills/skills/accessibility-engineering@57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "sha": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "hash": "sha256-d95dc268ef8c3573c3f0d5fb9eaf281757c1b3e7b8e170be080d27c5601a786a",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/accessibility-engineering"
+      ]
+    },
+    "anti-slop-comments": {
+      "source": "github:itsflaid/SkillStarter/registry/skills/anti-slop-comments",
+      "sha": "36a9553d4f01ab7e77c35ff4a52e36785f2d2f9d",
+      "hash": "sha256-f6ae083e4420ecf344506f9f82c6560de29b0a58f74a8a74ba8c3e7f0f98d852",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/anti-slop-comments"
+      ]
+    },
+    "gsap-core": {
+      "source": "github:greensock/gsap-skills/skills/gsap-core@aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "sha": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "hash": "sha256-4dc42d06f88e34fc66ebd16307448e8d9ef269509666934ae9cdb04e95cafdca",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/gsap-core"
+      ]
+    },
+    "gsap-frameworks": {
+      "source": "github:greensock/gsap-skills/skills/gsap-frameworks@aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "sha": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "hash": "sha256-5945423966eece9c95dd0d7f362e17e92ea77b89b6eaec87508aecf28bb92abd",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/gsap-frameworks"
+      ]
+    },
+    "gsap-scrolltrigger": {
+      "source": "github:greensock/gsap-skills/skills/gsap-scrolltrigger@aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "sha": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "hash": "sha256-5afaac7e03fdb10ac204ba212ff89c567a4b973be33affccba7242eada16ea0e",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/gsap-scrolltrigger"
+      ]
+    },
+    "gsap-timeline": {
+      "source": "github:greensock/gsap-skills/skills/gsap-timeline@aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "sha": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "hash": "sha256-e9a22cb9285ae6e288d1b888a79656bfd39b9246c7d1339ac3ae61cac9eece97",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/gsap-timeline"
+      ]
+    },
+    "karpathy-guidelines": {
+      "source": "github:swarmclawai/andrej-karpathy-skills/skills/karpathy-guidelines@29b8bc1d0e1905d777b2983343abb058b13c2e54",
+      "sha": "29b8bc1d0e1905d777b2983343abb058b13c2e54",
+      "hash": "sha256-601f0638152a834794481f0d14aaa1ff716acccc9a3a6ab7d0e8658d2582b9e7",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/karpathy-guidelines"
+      ]
+    },
+    "svelte-core-bestpractices": {
+      "source": "github:sveltejs/ai-tools/tools/skills/svelte-core-bestpractices@5c3ad9bac30f332e3e539d0a36a2c7822c44def2",
+      "sha": "5c3ad9bac30f332e3e539d0a36a2c7822c44def2",
+      "hash": "sha256-6e9793cbe25363a3b8548d1422e49562464f03c925e17f7cbbdb0edb80050f34",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/svelte-core-bestpractices"
+      ]
+    },
+    "web-design-guidelines": {
+      "source": "github:vercel-labs/agent-skills/skills/web-design-guidelines@5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "sha": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "hash": "sha256-6265a23cd7c9816eb71f3614abf2ad6b59a67ce61c238054ec2a091e7d5f35ba",
+      "via": [
+        "manual"
+      ],
+      "installedTo": [
+        ".opencode/skills/web-design-guidelines"
+      ]
+    }
+  }
+}

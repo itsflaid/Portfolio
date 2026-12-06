@@ -8,13 +8,10 @@
 	let sectionEl: HTMLElement;
 	let spineEl: HTMLElement;
 	let headingEl: HTMLHeadingElement;
-	let dotsWrapEl: HTMLElement;
 	let entryEls: HTMLElement[] = [];
 	let tickEls: HTMLElement[] = [];
 	let titleCharEls: HTMLSpanElement[][] = entries.map(() => []);
-	let dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-
-	let triggers: (ScrollTrigger | undefined)[] = [];
+	const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -98,7 +95,7 @@
 				const chars = titleCharEls[i];
 
 				if (body) {
-					const bodyTween = gsap.fromTo(
+					gsap.fromTo(
 						body,
 						{ opacity: 0, x: fromX },
 						{
@@ -113,11 +110,10 @@
 							}
 						}
 					);
-					triggers.push(bodyTween.scrollTrigger);
 				}
 
 				if (tick) {
-					const tickTween = gsap.fromTo(
+					gsap.fromTo(
 						tick,
 						{ scale: 0 },
 						{
@@ -131,11 +127,10 @@
 							}
 						}
 					);
-					triggers.push(tickTween.scrollTrigger);
 				}
 
 				if (chars && chars.length) {
-					const titleTween = gsap.fromTo(
+					gsap.fromTo(
 						chars,
 						{ opacity: 0, y: '0.5em', rotateX: -30 },
 						{
@@ -152,7 +147,6 @@
 							}
 						}
 					);
-					triggers.push(titleTween.scrollTrigger);
 				}
 			});
 		}, sectionEl);
@@ -164,7 +158,7 @@
 <section class="xp" id="experience" bind:this={sectionEl}>
 	<span class="xp__mark xp__mark--edu" aria-hidden="true">EDU</span>
 	<span class="xp__mark xp__mark--exp" aria-hidden="true">EXP</span>
-	<span class="xp__dots" aria-hidden="true" bind:this={dotsWrapEl}>
+	<span class="xp__dots" aria-hidden="true">
 		{#each dots as _}<i></i>{/each}
 	</span>
 	<span class="xp__spin" aria-hidden="true"></span>

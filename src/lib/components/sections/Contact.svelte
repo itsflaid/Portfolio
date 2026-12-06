@@ -99,7 +99,7 @@
 	let mobileEndingBackEl: HTMLElement;
 	let curtainEl: HTMLElement;
 	let curtainTransitioning = false;
-	let dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+	const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 	function handleBackToTop() {
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
