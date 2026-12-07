@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
 
 	let {
 		touchLines = ['aduh!', 'jangan dicolek terus', 'JANGAN!!!'],
@@ -43,24 +42,30 @@
 
 	onMount(() => {
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const q = gsap.utils.selector(root);
-		const eyes = q('.maskot__eye');
-		const zs = q('.maskot__z');
-		const bang = q('.maskot__bang');
-		const clamp = (v: number) => Math.min(1, Math.max(-1, v));
+		let cancelled = false;
+		let cleanup = () => {};
 
-		let asleep = false;
-		let touches = 0;
-		const timers = new Set<ReturnType<typeof setTimeout>>();
-		let idleId: ReturnType<typeof setTimeout> | undefined;
-		let hideId: ReturnType<typeof setTimeout> | undefined;
-		let touchResetId: ReturnType<typeof setTimeout> | undefined;
-		let blinkId: ReturnType<typeof setTimeout> | undefined;
+		void import('gsap').then(({ gsap }) => {
+			if (cancelled) return;
 
-		gsap.set([float, hop], { transformOrigin: '50% 100%' });
-		gsap.set(zs, { opacity: 0 });
-		gsap.set(bang, { opacity: 0 });
-		gsap.set(bubble, { autoAlpha: 0 });
+			const q = gsap.utils.selector(root);
+			const eyes = q('.maskot__eye');
+			const zs = q('.maskot__z');
+			const bang = q('.maskot__bang');
+			const clamp = (v: number) => Math.min(1, Math.max(-1, v));
+
+			let asleep = false;
+			let touches = 0;
+			const timers = new Set<ReturnType<typeof setTimeout>>();
+			let idleId: ReturnType<typeof setTimeout> | undefined;
+			let hideId: ReturnType<typeof setTimeout> | undefined;
+			let touchResetId: ReturnType<typeof setTimeout> | undefined;
+			let blinkId: ReturnType<typeof setTimeout> | undefined;
+
+			gsap.set([float, hop], { transformOrigin: '50% 100%' });
+			gsap.set(zs, { opacity: 0 });
+			gsap.set(bang, { opacity: 0 });
+			gsap.set(bubble, { autoAlpha: 0 });
 
 		const floatTween = reduce
 			? null
@@ -226,11 +231,17 @@
 		});
 		armIdle();
 
+			cleanup = () => {
+				activityEvents.forEach((n) => window.removeEventListener(n, activity));
+				window.removeEventListener('pointermove', onMove);
+				[idleId, hideId, touchResetId, blinkId, ...timers].forEach((id) => clearTimeout(id));
+				gsap.killTweensOf([hop, look, float, bubble, img, eyes, zs, bang]);
+			};
+		});
+
 		return () => {
-			activityEvents.forEach((n) => window.removeEventListener(n, activity));
-			window.removeEventListener('pointermove', onMove);
-			[idleId, hideId, touchResetId, blinkId, ...timers].forEach((id) => clearTimeout(id));
-			gsap.killTweensOf([hop, look, float, bubble, img, eyes, zs, bang]);
+			cancelled = true;
+			cleanup();
 		};
 	});
 </script>

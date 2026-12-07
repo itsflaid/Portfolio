@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
 	import { page } from '$app/state';
 	import Grain from '$lib/components/layout/Grain.svelte';
 	import Maskot from '$lib/components/Maskot.svelte';
 
 	const is404 = $derived(page.status === 404);
-	const title = $derived(is404 ? 'Halaman ini tersesat.' : 'Ada yang rusak di sisi kami.');
+	const title = $derived(is404 ? 'Halaman ini tidak ada.' : 'Ada yang rusak di sisi kami.');
 	const words = $derived(title.split(' '));
 
 	let root: HTMLElement;
@@ -18,29 +17,38 @@
 	onMount(() => {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-		const ctx = gsap.context(() => {
-			gsap
-				.timeline()
-				.fromTo(
-					'.nf__num',
-					{ opacity: 0, y: 40, scale: 0.94 },
-					{ opacity: 1, y: 0, scale: 1, duration: 1, ease: 'power3.out' }
-				)
-				.fromTo(
-					'.nf__word',
-					{ opacity: 0, y: 14, filter: 'blur(10px)' },
-					{ opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, stagger: 0.07, ease: 'power2.out' },
-					0.3
-				)
-				.fromTo(
-					'.nf__fade',
-					{ opacity: 0, y: 12 },
-					{ opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: 'power2.out' },
-					0.65
-				);
-		}, root);
+		let ctx: { revert(): void } | undefined;
+		let cancelled = false;
 
-		return () => ctx.revert();
+		import('gsap').then(({ gsap }) => {
+			if (cancelled) return;
+			ctx = gsap.context(() => {
+				gsap
+					.timeline()
+					.fromTo(
+						'.nf__num',
+						{ opacity: 0, y: 40, scale: 0.94 },
+						{ opacity: 1, y: 0, scale: 1, duration: 1, ease: 'power3.out' }
+					)
+					.fromTo(
+						'.nf__word',
+						{ opacity: 0, y: 14, filter: 'blur(10px)' },
+						{ opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, stagger: 0.07, ease: 'power2.out' },
+						0.3
+					)
+					.fromTo(
+						'.nf__fade',
+						{ opacity: 0, y: 12 },
+						{ opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: 'power2.out' },
+						0.65
+					);
+			}, root);
+		});
+
+		return () => {
+			cancelled = true;
+			ctx?.revert();
+		};
 	});
 </script>
 
