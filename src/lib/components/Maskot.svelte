@@ -25,6 +25,18 @@
 	];
 	// Tambalan hitam harus lebih besar dari mata asli di gambar, kalau tidak sisa putihnya mengintip.
 	const PATCH = { w: 2.2, h: 1.8 };
+	// Gumpalan asap penutup saat maskot reda; x/y titik tengah, s lebar, semua persen sisi gambar.
+	const PUFFS = [
+		{ x: 50, y: 52, s: 46 },
+		{ x: 30, y: 44, s: 34 },
+		{ x: 70, y: 44, s: 34 },
+		{ x: 34, y: 68, s: 36 },
+		{ x: 66, y: 68, s: 36 },
+		{ x: 50, y: 78, s: 38 },
+		{ x: 50, y: 30, s: 32 },
+		{ x: 22, y: 60, s: 26 },
+		{ x: 78, y: 60, s: 26 }
+	];
 
 	const box = (e: (typeof EYES)[number], padW = 0, padH = 0) => {
 		const w = e.w + padW;
@@ -57,6 +69,7 @@
 			const eyes = q('.maskot__eye');
 			const zs = q('.maskot__z');
 			const bang = q('.maskot__bang');
+			const puffs = q('.maskot__puff');
 			const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 
 			let asleep = false;
@@ -71,6 +84,8 @@
 			gsap.set([float, hop], { transformOrigin: '50% 100%' });
 			gsap.set(zs, { opacity: 0 });
 			gsap.set(bang, { opacity: 0 });
+			gsap.set(puffs, { opacity: 0, scale: 0.3, transformOrigin: '50% 50%' });
+			let calmTl: gsap.core.Timeline | undefined;
 			gsap.set(bubble, { autoAlpha: 0 });
 
 		const floatTween = reduce
@@ -142,22 +157,52 @@
 		}
 
 		function rage() {
+			// Dicolek lagi saat asap masih jalan: batalkan, tetap marah.
+			calmTl?.kill();
+			gsap.killTweensOf(puffs);
+			gsap.set(puffs, { opacity: 0, scale: 0.3 });
 			angry = true;
 			clearTimeout(calmId);
 			calmId = setTimeout(calm, angryMs);
 		}
 
-		// Reda: gambar crossfade (CSS), badan "kempes" sebentar seperti menghela napas.
+		// Reda: asap tipis menutup badan, gambar ditukar saat asap paling pekat, lalu asap buyar.
 		function calm() {
-			angry = false;
-			if (asleep) return;
-			if (!reduce) {
-				gsap
-					.timeline()
-					.to(hop, { scaleY: 0.9, scaleX: 1.06, duration: 0.25, ease: 'power2.out' })
-					.to(hop, { scaleX: 1, scaleY: 1, duration: 0.7, ease: 'elastic.out(1,.45)' });
+			if (reduce) {
+				angry = false;
+				if (!asleep) say(calmLine);
+				return;
 			}
-			say(calmLine);
+			calmTl = gsap
+				.timeline()
+				.fromTo(
+					puffs,
+					{ opacity: 0, scale: 0.3, y: 6 },
+					{
+						opacity: 0.92,
+						scale: 1,
+						y: 0,
+						duration: 0.22,
+						stagger: { each: 0.02, from: 'center' },
+						ease: 'power2.out'
+					}
+				)
+				.add(() => {
+					angry = false;
+				})
+				.to(puffs, {
+					opacity: 0,
+					scale: 1.5,
+					y: -14,
+					duration: 0.55,
+					stagger: { each: 0.03, from: 'edges' },
+					ease: 'power1.out'
+				})
+				.to(hop, { scaleY: 0.92, scaleX: 1.05, duration: 0.2, ease: 'power2.out' }, '<0.1')
+				.to(hop, { scaleX: 1, scaleY: 1, duration: 0.6, ease: 'elastic.out(1,.45)' }, '>')
+				.add(() => {
+					if (!asleep) say(calmLine);
+				}, '<0.2');
 		}
 
 		function sleep() {
@@ -261,7 +306,8 @@
 				activityEvents.forEach((n) => window.removeEventListener(n, activity));
 				window.removeEventListener('pointermove', onMove);
 				[idleId, hideId, touchResetId, blinkId, calmId, ...timers].forEach((id) => clearTimeout(id));
-				gsap.killTweensOf([hop, look, float, bubble, img, eyes, zs, bang]);
+				calmTl?.kill();
+				gsap.killTweensOf([hop, look, float, bubble, img, eyes, zs, bang, puffs]);
 			};
 		});
 
@@ -301,6 +347,13 @@
 					{#each EYES as eye}
 						<span class="maskot__patch" style={box(eye, PATCH.w, PATCH.h)}></span>
 						<span class="maskot__eye" style={box(eye)}></span>
+					{/each}
+					{#each PUFFS as puff}
+						<span
+							class="maskot__puff"
+							aria-hidden="true"
+							style="left:{puff.x}%;top:{puff.y}%;width:{puff.s}%"
+						></span>
 					{/each}
 					<span class="maskot__bang" aria-hidden="true">!</span>
 					<span class="maskot__z maskot__z--1" aria-hidden="true">z</span>
@@ -342,9 +395,6 @@
 		user-select: none;
 		pointer-events: none;
 	}
-	.maskot__img {
-		transition: opacity 0.4s ease;
-	}
 	.maskot__img--angry {
 		opacity: 0;
 	}
@@ -357,14 +407,16 @@
 	.maskot--angry .maskot__img--angry {
 		opacity: 1;
 	}
-	/* Masuk marah harus instan, baru meredanya pelan. */
-	.maskot--angry .maskot__img {
-		transition-duration: 0s;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.maskot__img {
-			transition: none;
-		}
+	.maskot__puff {
+		position: absolute;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		border-radius: 50%;
+		/* Abu-abu lembut, bukan putih: latar halaman 404 putih, asap putih tak kelihatan. */
+		background: radial-gradient(circle, rgba(214, 214, 209, 0.95) 0%, rgba(214, 214, 209, 0.6) 45%, rgba(214, 214, 209, 0) 72%);
+		filter: blur(2px);
+		pointer-events: none;
+		opacity: 0;
 	}
 	.maskot__patch,
 	.maskot__eye {
