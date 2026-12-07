@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
+	import ModalPeek from '$lib/components/ModalPeek.svelte';
 	import { registerCaseStudyModal, onCaseStudyClose } from '$lib/caseStudy';
 	import { stopLenis, startLenis } from '$lib/scroll';
 	import { caseStudyLang, type Lang } from '$lib/lang';
@@ -14,6 +15,7 @@
 	let activeTab: Tab = 'problem';
 	let lang: Lang = 'en';
 	let reduceMotion = false;
+	let peek: { hide: () => void } | undefined;
 
 	let backdropEl: HTMLElement;
 	let panelEl: HTMLElement;
@@ -77,6 +79,7 @@
 
 	function close() {
 		if (!mounted) return;
+		peek?.hide();
 		if (reduceMotion) {
 			finish();
 			return;
@@ -125,6 +128,8 @@
 			tabindex="-1"
 		></button>
 
+		<div class="cs-modal__stack">
+			<ModalPeek bind:this={peek} panelHeight="min(85vh, 33rem)" />
 		<div
 			class="cs-modal__panel"
 			bind:this={panelEl}
@@ -219,6 +224,7 @@
 				</a>
 			</div>
 		</div>
+		</div>
 	</div>
 {/if}
 
@@ -242,6 +248,12 @@
 		background: rgba(10, 10, 10, 0.72);
 		opacity: 0;
 		cursor: pointer;
+	}
+	.cs-modal__stack {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		max-width: 30rem;
 	}
 	.cs-modal__panel {
 		position: relative;

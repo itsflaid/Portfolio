@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
+	import ModalPeek from '$lib/components/ModalPeek.svelte';
 	import { registerTechModal, onTechModalClose } from '$lib/techModal';
 	import { stopLenis, startLenis } from '$lib/scroll';
 	import type { Project } from '$lib/data/project';
@@ -9,6 +10,7 @@
 	let mounted = false;
 	let project: Project | null = null;
 	let reduceMotion = false;
+	let peek: { hide: () => void } | undefined;
 
 	let backdropEl: HTMLElement;
 	let panelEl: HTMLElement;
@@ -39,6 +41,7 @@
 
 	function close() {
 		if (!mounted) return;
+		peek?.hide();
 		if (reduceMotion) {
 			finish();
 			return;
@@ -80,6 +83,8 @@
 			tabindex="-1"
 		></button>
 
+		<div class="tm-modal__stack">
+			<ModalPeek bind:this={peek} panelHeight="min(85vh, 33rem)" />
 		<div
 			class="tm-modal__panel"
 			bind:this={panelEl}
@@ -113,6 +118,7 @@
 				{/each}
 			</div>
 		</div>
+		</div>
 	</div>
 {/if}
 
@@ -136,6 +142,12 @@
 		background: rgba(10, 10, 10, 0.72);
 		opacity: 0;
 		cursor: pointer;
+	}
+	.tm-modal__stack {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		max-width: 30rem;
 	}
 	.tm-modal__panel {
 		position: relative;
