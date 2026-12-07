@@ -2,15 +2,16 @@
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
+	import { Motion, AnimateSharedLayout } from 'svelte-motion';
 	import { openResumeModal } from '$lib/resume';
 
 	// Ganti foto cukup dengan menimpa file di static/about (event1..6, daily1..6).
 	const albums = [
-		{ id: 'events', label: 'Events', file: 'event' },
-		{ id: 'daily', label: 'Random', file: 'daily' }
+		{ id: 'daily', label: 'Random', file: 'daily' },
+		{ id: 'events', label: 'Events', file: 'event' }
 	];
 	const numbers = [1, 2, 3, 4, 5, 6];
-	let album = 'events';
+	let album = 'daily';
 
 	// Posisi kartu di kipas; foto ke-n mengisi slot ke-n, kartu logo di tengah.
 	const fanSlots = [-3, -2, -1, 1, 2, 3, 0];
@@ -115,11 +116,7 @@
 						start: 'top top',
 						end: 'bottom bottom',
 						scrub: true,
-						invalidateOnRefresh: true,
-						onUpdate: (self) => {
-							// Kartu terbang selalu foto Events, jadi tab dikembalikan sebelum mereka muncul lagi.
-							if (self.progress * tl.duration() < 6.6 && album !== 'events') album = 'events';
-						}
+						invalidateOnRefresh: true
 					}
 				});
 
@@ -151,7 +148,7 @@
 					.to({}, { duration: 0.8 }, 6.6);
 
 				return () => {
-					album = 'events';
+					album = 'daily';
 				};
 			}
 		);
@@ -221,7 +218,9 @@
 		<div class="shade" aria-hidden="true"></div>
 		<div class="deck" bind:this={deckEl} aria-hidden="true">
 			{#each numbers as n}
-				<div class="card"><img src="/about/event{n}.webp" alt="" decoding="async" /></div>
+				<div class="card">
+					<img src="/about/{album === 'events' ? 'event' : 'daily'}{n}.webp" alt="" decoding="async" />
+				</div>
 			{/each}
 			<div class="card card--logo"><img src="/logo/logo-nav.png" alt="" decoding="async" /></div>
 		</div>
@@ -271,11 +270,18 @@
 			<div class="panel">
 				<div class="panel__bg panel__chrome"></div>
 				<div class="tabs panel__chrome">
-					{#each albums as item}
-						<button type="button" aria-pressed={album === item.id} onclick={() => (album = item.id)}>
-							{item.label}
-						</button>
-					{/each}
+					<AnimateSharedLayout>
+						{#each albums as item}
+							<button type="button" aria-pressed={album === item.id} onclick={() => (album = item.id)}>
+								{#if album === item.id}
+									<Motion let:motion layoutId="tab-pill">
+										<span class="pill" use:motion></span>
+									</Motion>
+								{/if}
+								<span class="tab__label">{item.label}</span>
+							</button>
+						{/each}
+					</AnimateSharedLayout>
 				</div>
 				<div class="panel__grid">
 					{#each numbers as n}
@@ -528,6 +534,8 @@
 		background: var(--white);
 	}
 	.tabs button {
+		position: relative;
+		isolation: isolate;
 		padding: 0.5rem 1.1rem;
 		border: 0;
 		border-radius: 99px;
@@ -539,8 +547,17 @@
 		cursor: pointer;
 	}
 	.tabs button[aria-pressed='true'] {
-		background: var(--black);
 		color: var(--fg-dark);
+	}
+	.pill {
+		position: absolute;
+		inset: 0;
+		border-radius: 99px;
+		background: var(--black);
+	}
+	.tab__label {
+		position: relative;
+		z-index: 1;
 	}
 	.panel__grid {
 		position: relative;
