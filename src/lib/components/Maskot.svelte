@@ -5,12 +5,16 @@
 		touchLines = ['aduh!', 'jangan dicolek terus', 'JANGAN!!!'],
 		ambientLines = [],
 		wakeLine = 'eh, balik lagi!',
-		idleMs = 5000
+		calmLine = 'huft... yaudah',
+		idleMs = 5000,
+		angryMs = 3000
 	}: {
 		touchLines?: string[];
 		ambientLines?: string[];
 		wakeLine?: string;
+		calmLine?: string;
 		idleMs?: number;
+		angryMs?: number;
 	} = $props();
 
 	// Mata digambar ulang di atas ilustrasi supaya bisa berkedip dan mengikuti kursor.
@@ -21,6 +25,18 @@
 	];
 	// Tambalan hitam harus lebih besar dari mata asli di gambar, kalau tidak sisa putihnya mengintip.
 	const PATCH = { w: 2.2, h: 1.8 };
+	// Gumpalan asap penutup saat maskot reda; x/y titik tengah, s lebar, semua persen sisi gambar.
+	const PUFFS = [
+		{ x: 50, y: 52, s: 46 },
+		{ x: 30, y: 44, s: 34 },
+		{ x: 70, y: 44, s: 34 },
+		{ x: 34, y: 68, s: 36 },
+		{ x: 66, y: 68, s: 36 },
+		{ x: 50, y: 78, s: 38 },
+		{ x: 50, y: 30, s: 32 },
+		{ x: 22, y: 60, s: 26 },
+		{ x: 78, y: 60, s: 26 }
+	];
 
 	const box = (e: (typeof EYES)[number], padW = 0, padH = 0) => {
 		const w = e.w + padW;
@@ -37,6 +53,7 @@
 
 	let line = $state('');
 	let shout = $state(false);
+	let angry = $state(false);
 
 	let poke = () => {};
 
@@ -52,6 +69,7 @@
 			const eyes = q('.maskot__eye');
 			const zs = q('.maskot__z');
 			const bang = q('.maskot__bang');
+			const puffs = q('.maskot__puff');
 			const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 
 			let asleep = false;
@@ -61,10 +79,13 @@
 			let hideId: ReturnType<typeof setTimeout> | undefined;
 			let touchResetId: ReturnType<typeof setTimeout> | undefined;
 			let blinkId: ReturnType<typeof setTimeout> | undefined;
+			let calmId: ReturnType<typeof setTimeout> | undefined;
 
 			gsap.set([float, hop], { transformOrigin: '50% 100%' });
 			gsap.set(zs, { opacity: 0 });
 			gsap.set(bang, { opacity: 0 });
+			gsap.set(puffs, { opacity: 0, scale: 0.3, transformOrigin: '50% 50%' });
+			let calmTl: gsap.core.Timeline | undefined;
 			gsap.set(bubble, { autoAlpha: 0 });
 
 		const floatTween = reduce
@@ -135,6 +156,55 @@
 			hideId = setTimeout(hideBubble, loud ? 2600 : 3200);
 		}
 
+		function rage() {
+			// Dicolek lagi saat asap masih jalan: batalkan, tetap marah.
+			calmTl?.kill();
+			gsap.killTweensOf(puffs);
+			gsap.set(puffs, { opacity: 0, scale: 0.3 });
+			angry = true;
+			clearTimeout(calmId);
+			calmId = setTimeout(calm, angryMs);
+		}
+
+		// Reda: asap tipis menutup badan, gambar ditukar saat asap paling pekat, lalu asap buyar.
+		function calm() {
+			if (reduce) {
+				angry = false;
+				if (!asleep) say(calmLine);
+				return;
+			}
+			calmTl = gsap
+				.timeline()
+				.fromTo(
+					puffs,
+					{ opacity: 0, scale: 0.3, y: 6 },
+					{
+						opacity: 0.92,
+						scale: 1,
+						y: 0,
+						duration: 0.22,
+						stagger: { each: 0.02, from: 'center' },
+						ease: 'power2.out'
+					}
+				)
+				.add(() => {
+					angry = false;
+				})
+				.to(puffs, {
+					opacity: 0,
+					scale: 1.5,
+					y: -14,
+					duration: 0.55,
+					stagger: { each: 0.03, from: 'edges' },
+					ease: 'power1.out'
+				})
+				.to(hop, { scaleY: 0.92, scaleX: 1.05, duration: 0.2, ease: 'power2.out' }, '<0.1')
+				.to(hop, { scaleX: 1, scaleY: 1, duration: 0.6, ease: 'elastic.out(1,.45)' }, '>')
+				.add(() => {
+					if (!asleep) say(calmLine);
+				}, '<0.2');
+		}
+
 		function sleep() {
 			asleep = true;
 			hideBubble();
@@ -203,6 +273,7 @@
 			const loud = i === touchLines.length - 1;
 			startle();
 			say(touchLines[i], loud);
+			if (loud) rage();
 			clearTimeout(touchResetId);
 			touchResetId = setTimeout(() => (touches = 0), 6000);
 			armIdle();
@@ -234,8 +305,9 @@
 			cleanup = () => {
 				activityEvents.forEach((n) => window.removeEventListener(n, activity));
 				window.removeEventListener('pointermove', onMove);
-				[idleId, hideId, touchResetId, blinkId, ...timers].forEach((id) => clearTimeout(id));
-				gsap.killTweensOf([hop, look, float, bubble, img, eyes, zs, bang]);
+				[idleId, hideId, touchResetId, blinkId, calmId, ...timers].forEach((id) => clearTimeout(id));
+				calmTl?.kill();
+				gsap.killTweensOf([hop, look, float, bubble, img, eyes, zs, bang, puffs]);
 			};
 		});
 
@@ -246,7 +318,7 @@
 	});
 </script>
 
-<div class="maskot" bind:this={root}>
+<div class="maskot" class:maskot--angry={angry} bind:this={root}>
 	<p class="maskot__bubble" class:maskot__bubble--shout={shout} bind:this={bubble} role="status">
 		{line}
 	</p>
@@ -264,9 +336,24 @@
 						height="800"
 						draggable="false"
 					/>
+					<img
+						class="maskot__img maskot__img--angry"
+						src="/maskot/angry.webp"
+						alt=""
+						width="800"
+						height="800"
+						draggable="false"
+					/>
 					{#each EYES as eye}
 						<span class="maskot__patch" style={box(eye, PATCH.w, PATCH.h)}></span>
 						<span class="maskot__eye" style={box(eye)}></span>
+					{/each}
+					{#each PUFFS as puff}
+						<span
+							class="maskot__puff"
+							aria-hidden="true"
+							style="left:{puff.x}%;top:{puff.y}%;width:{puff.s}%"
+						></span>
 					{/each}
 					<span class="maskot__bang" aria-hidden="true">!</span>
 					<span class="maskot__z maskot__z--1" aria-hidden="true">z</span>
@@ -307,6 +394,29 @@
 		height: 100%;
 		user-select: none;
 		pointer-events: none;
+	}
+	.maskot__img--angry {
+		opacity: 0;
+	}
+	/* Ilustrasi marah punya mata sendiri, jadi mata & tambalan buatan disembunyikan. */
+	.maskot--angry .maskot__img:not(.maskot__img--angry),
+	.maskot--angry .maskot__patch,
+	.maskot--angry .maskot__eye {
+		opacity: 0;
+	}
+	.maskot--angry .maskot__img--angry {
+		opacity: 1;
+	}
+	.maskot__puff {
+		position: absolute;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		border-radius: 50%;
+		/* Abu-abu lembut, bukan putih: latar halaman 404 putih, asap putih tak kelihatan. */
+		background: radial-gradient(circle, rgba(214, 214, 209, 0.95) 0%, rgba(214, 214, 209, 0.6) 45%, rgba(214, 214, 209, 0) 72%);
+		filter: blur(2px);
+		pointer-events: none;
+		opacity: 0;
 	}
 	.maskot__patch,
 	.maskot__eye {
