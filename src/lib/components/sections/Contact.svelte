@@ -938,9 +938,10 @@
 	.contact__sleep {
 		position: absolute;
 		left: clamp(0.5rem, 4vw, 4rem);
-		bottom: -1.5%;
+		--sleep-w: clamp(15rem, 27vw, 30rem);
+		bottom: calc(var(--sleep-w) * -0.05);
 		z-index: 2;
-		width: clamp(15rem, 27vw, 30rem);
+		width: var(--sleep-w);
 		opacity: 0;
 		pointer-events: none;
 	}
@@ -1129,10 +1130,12 @@
 			display: none;
 		}
 		.contact__sleep-mobile {
-			position: relative;
+			--sleep-w: min(72vw, 18rem);
+			position: absolute;
+			left: clamp(0.5rem, 4vw, 2rem);
+			bottom: calc(var(--sleep-w) * -0.05);
 			display: block;
-			width: min(72vw, 18rem);
-			margin-top: clamp(1.25rem, 5vh, 2.25rem);
+			width: var(--sleep-w);
 			opacity: 0;
 			pointer-events: none;
 		}
@@ -1152,7 +1155,10 @@
 			gap: clamp(0.9rem, 3vh, 1.4rem);
 			background: var(--black);
 			color: var(--fg-dark);
-			padding: clamp(3rem, 12vh, 4.5rem) clamp(1.5rem, 6vw, 3rem);
+			overflow: hidden;
+			/* Sisakan ruang di bawah untuk maskot yang mentok ke tepi, supaya tidak menimpa tombol. */
+			padding: clamp(3rem, 12vh, 4.5rem) clamp(1.5rem, 6vw, 3rem)
+				calc(clamp(3rem, 12vh, 4.5rem) + min(72vw, 18rem) * 0.45);
 		}
 	}
 

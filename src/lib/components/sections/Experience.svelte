@@ -413,7 +413,7 @@
 		margin: 0 auto;
 	}
 	.xp__mascot {
-		--xp-m: clamp(10rem, 18vw, 16rem);
+		--xp-m: clamp(8.5rem, 15vw, 13.5rem);
 		position: absolute;
 		left: 0;
 		top: 0;
@@ -506,7 +506,7 @@
 
 	@media (max-width: 700px) {
 		.xp__mascot {
-			--xp-m: 6rem;
+			--xp-m: 5rem;
 			position: fixed;
 			left: auto;
 			top: auto;
