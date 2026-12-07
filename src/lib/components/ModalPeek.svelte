@@ -50,6 +50,9 @@
 		pointer-events: none;
 	}
 	.peek__img {
+		position: relative;
+		/* Dasar telapak membulat dan transparan; digeser turun supaya tepi bawahnya terpotong rapat ke panel. */
+		top: 3.5%;
 		display: block;
 		height: 100%;
 		width: auto;
