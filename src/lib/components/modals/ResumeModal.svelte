@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
+	import ModalPeek from '$lib/components/ModalPeek.svelte';
 	import { registerResumeModal, RESUME } from '$lib/resume';
 	import { stopLenis, startLenis } from '$lib/scroll';
 
@@ -9,6 +10,7 @@
 	let backdropEl: HTMLElement;
 	let panelEl: HTMLElement;
 	let reduceMotion = false;
+	let peek: { hide: () => void } | undefined;
 
 	async function show() {
 		if (open) return;
@@ -35,6 +37,7 @@
 
 	function close() {
 		if (!mounted) return;
+		peek?.hide();
 
 		if (reduceMotion) {
 			finish();
@@ -74,6 +77,8 @@
 			tabindex="-1"
 		></button>
 
+		<div class="resume-modal__stack">
+			<ModalPeek bind:this={peek} panelHeight="22rem" />
 		<div
 			class="resume-modal__panel"
 			bind:this={panelEl}
@@ -120,6 +125,7 @@
 				>
 			</a>
 		</div>
+		</div>
 	</div>
 {/if}
 
@@ -143,6 +149,12 @@
 		background: rgba(10, 10, 10, 0.72);
 		opacity: 0;
 		cursor: pointer;
+	}
+	.resume-modal__stack {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		max-width: 24rem;
 	}
 	.resume-modal__panel {
 		position: relative;

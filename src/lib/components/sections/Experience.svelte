@@ -4,9 +4,21 @@
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 	import { entries } from '$lib/data/experience';
+	import CostumeMascot from '$lib/components/CostumeMascot.svelte';
+
+	// Urutannya sama dengan entries: SMK, PKL, kuliah, lalu maskot asli untuk belajar mandiri.
+	const COSTUMES = [
+		'/maskot/costume-smk.webp',
+		'/maskot/costume-pkl.webp',
+		'/maskot/costume-kuliah.webp',
+		'/maskot/costume-self.webp'
+	];
 
 	let sectionEl: HTMLElement;
 	let spineEl: HTMLElement;
+	let timelineEl: HTMLElement;
+	let mascotEl: HTMLElement;
+	let mascot: { set: (i: number) => void; swap: (i: number) => void; enter: () => void; leave: () => void };
 	let headingEl: HTMLHeadingElement;
 	let entryEls: HTMLElement[] = [];
 	let tickEls: HTMLElement[] = [];
@@ -151,7 +163,90 @@
 			});
 		}, sectionEl);
 
-		return () => ctx.revert();
+		const mm = gsap.matchMedia();
+
+		// Desktop: satu maskot meluncur mengikuti scroll dari sisi kosong satu entri ke entri berikutnya.
+		mm.add('(min-width: 701px)', () => {
+			mascot.set(0);
+
+			const spot = (i: number) => {
+				const box = timelineEl.getBoundingClientRect();
+				const body = entryEls[i].querySelector('.xp__body') as HTMLElement;
+				const b = body.getBoundingClientRect();
+				const size = mascotEl.offsetWidth;
+				const cx = box.width * (entries[i].side === 'left' ? 0.76 : 0.24);
+				const cy = b.top - box.top + b.height / 2;
+				return { x: cx - size / 2, y: cy - size / 2 };
+			};
+
+			ScrollTrigger.create({
+				trigger: entryEls[0],
+				start: 'top 85%',
+				onEnter: () => mascot.enter(),
+				onLeaveBack: () => mascot.leave()
+			});
+
+			entries.slice(0, -1).forEach((_, i) => {
+				const first = i === 0;
+				// Jeda 40px di tiap sisi supaya maskot sempat diam sebelum berangkat lagi.
+				gsap
+					.timeline({
+						scrollTrigger: {
+							trigger: entryEls[i],
+							start: 'center center-=40',
+							endTrigger: entryEls[i + 1],
+							end: 'center center+=40',
+							scrub: true,
+							invalidateOnRefresh: true,
+							onLeave: () => mascot.swap(i + 1),
+							onEnterBack: () => mascot.swap(i)
+						}
+					})
+					.fromTo(
+						mascotEl,
+						{ x: () => spot(i).x },
+						{ x: () => spot(i + 1).x, ease: 'sine.inOut', duration: 1, immediateRender: first },
+						0
+					)
+					.fromTo(
+						mascotEl,
+						{ y: () => spot(i).y },
+						{ y: () => spot(i + 1).y, ease: 'none', duration: 1, immediateRender: first },
+						0
+					);
+			});
+		});
+
+		// Mobile: maskot kecil menetap di kanan bawah, hanya kostumnya yang ikut entri yang sedang dibaca.
+		mm.add('(max-width: 700px)', () => {
+			mascot.set(0);
+
+			ScrollTrigger.create({
+				trigger: timelineEl,
+				start: 'top 70%',
+				end: 'bottom 30%',
+				onEnter: () => mascot.enter(),
+				onLeave: () => mascot.leave(),
+				onEnterBack: () => mascot.enter(),
+				onLeaveBack: () => mascot.leave()
+			});
+
+			entryEls.forEach((el, i) => {
+				ScrollTrigger.create({
+					trigger: el,
+					start: 'top 60%',
+					end: 'bottom 60%',
+					onToggle: (self) => {
+						if (self.isActive) mascot.swap(i);
+					}
+				});
+			});
+		});
+
+		return () => {
+			mm.revert();
+			ctx.revert();
+		};
 	});
 </script>
 
@@ -166,7 +261,7 @@
 		<h2 class="xp__heading" bind:this={headingEl}>Experience<br />&amp; Education</h2>
 	</div>
 
-	<div class="xp__timeline">
+	<div class="xp__timeline" bind:this={timelineEl}>
 		<div class="xp__spine" bind:this={spineEl}></div>
 		<ul class="xp__list">
 			{#each entries as entry, i (entry.title)}
@@ -190,6 +285,9 @@
 				</li>
 			{/each}
 		</ul>
+		<div class="xp__mascot" bind:this={mascotEl} aria-hidden="true">
+			<CostumeMascot bind:this={mascot} srcs={COSTUMES} />
+		</div>
 	</div>
 </section>
 
@@ -314,6 +412,16 @@
 		max-width: 60rem;
 		margin: 0 auto;
 	}
+	.xp__mascot {
+		--xp-m: clamp(10rem, 18vw, 16rem);
+		position: absolute;
+		left: 0;
+		top: 0;
+		z-index: 2;
+		width: var(--xp-m);
+		height: var(--xp-m);
+		pointer-events: none;
+	}
 	.xp__spine {
 		position: absolute;
 		left: 50%;
@@ -397,6 +505,15 @@
 	}
 
 	@media (max-width: 700px) {
+		.xp__mascot {
+			--xp-m: 6rem;
+			position: fixed;
+			left: auto;
+			top: auto;
+			right: 0.75rem;
+			bottom: 0.75rem;
+			z-index: 40;
+		}
 		.xp__timeline {
 			max-width: none;
 		}

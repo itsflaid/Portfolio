@@ -97,6 +97,12 @@
 	let mobileEndingCursorEl: HTMLElement;
 	let mobileEndingCreditsEl: HTMLElement;
 	let mobileEndingBackEl: HTMLElement;
+	let sleepEl: HTMLElement;
+	let sleepImgEl: HTMLElement;
+	let byeEl: HTMLElement;
+	let mobileSleepEl: HTMLElement;
+	let mobileSleepImgEl: HTMLElement;
+	let mobileByeEl: HTMLElement;
 	let curtainEl: HTMLElement;
 	let curtainTransitioning = false;
 	const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -124,6 +130,24 @@
 		});
 	}
 
+	// Celetuk perpisahan muncul sebentar lalu hilang sendiri.
+	function sayBye(el: HTMLElement) {
+		gsap.killTweensOf(el);
+		gsap
+			.timeline()
+			.fromTo(
+				el,
+				{ autoAlpha: 0, y: 8, scale: 0.9 },
+				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.35, ease: 'back.out(2)' }
+			)
+			.to(el, { autoAlpha: 0, duration: 0.3 }, '+=2.8');
+	}
+
+	function breathe(el: HTMLElement) {
+		gsap.set(el, { transformOrigin: '50% 100%' });
+		gsap.to(el, { scaleY: 1.025, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+	}
+
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -140,6 +164,7 @@
 			gsap.set(cursorEl, { opacity: 1 });
 			gsap.set(lightContent, { opacity: 1, y: 0 });
 			gsap.set(darkContent, { opacity: 1 });
+			gsap.set([sleepEl, mobileSleepEl], { opacity: 1 });
 			if (!isMobile) {
 				gsap.set('.contact__ending', { display: 'none' });
 				gsap.set(endingCursorEl, { opacity: 1 });
@@ -240,8 +265,23 @@
 				{ opacity: 1, y: 0, duration: 0.4 },
 				1.02
 			);
+			curtain.fromTo(
+				sleepEl,
+				{ opacity: 0, yPercent: 40 },
+				{ opacity: 1, yPercent: 0, duration: 0.5, ease: 'power2.out' },
+				1.0
+			);
+
+			breathe(sleepImgEl);
+			const bye = ScrollTrigger.create({
+				trigger: contactEl,
+				start: 'bottom bottom+=40',
+				onEnter: () => sayBye(byeEl),
+				onLeaveBack: () => gsap.to(byeEl, { autoAlpha: 0, duration: 0.2, overwrite: true })
+			});
 
 			return () => {
+				bye.kill();
 				tl.scrollTrigger?.kill();
 				tl.kill();
 				curtain.scrollTrigger?.kill();
@@ -307,8 +347,23 @@
 				{ opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' },
 				0.68
 			);
+			mobileEndingTl.fromTo(
+				mobileSleepEl,
+				{ opacity: 0, y: 20 },
+				{ opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' },
+				0.8
+			);
+
+			breathe(mobileSleepImgEl);
+			const mobileBye = ScrollTrigger.create({
+				trigger: mobileEndingEl,
+				start: 'top 40%',
+				onEnter: () => sayBye(mobileByeEl),
+				onLeaveBack: () => gsap.to(mobileByeEl, { autoAlpha: 0, duration: 0.2, overwrite: true })
+			});
 
 			return () => {
+				mobileBye.kill();
 				darkTl.scrollTrigger?.kill();
 				darkTl.kill();
 				mobileEndingTl.scrollTrigger?.kill();
@@ -448,6 +503,19 @@
 					BACK TO TOP ↑
 				</button>
 			</div>
+
+			<div class="contact__sleep" bind:this={sleepEl} aria-hidden="true">
+				<span class="contact__bye" bind:this={byeEl}>bye bye</span>
+				<img
+					class="contact__sleep-img"
+					bind:this={sleepImgEl}
+					src="/maskot/sleep.webp"
+					alt=""
+					width="960"
+					height="603"
+					draggable="false"
+				/>
+			</div>
 		</div>
 
 		<div class="contact__ending-mobile" bind:this={mobileEndingEl}>
@@ -471,6 +539,19 @@
 			>
 				BACK TO TOP ↑
 			</button>
+
+			<div class="contact__sleep-mobile" bind:this={mobileSleepEl} aria-hidden="true">
+				<span class="contact__bye" bind:this={mobileByeEl}>bye bye</span>
+				<img
+					class="contact__sleep-img"
+					bind:this={mobileSleepImgEl}
+					src="/maskot/sleep.webp"
+					alt=""
+					width="960"
+					height="603"
+					draggable="false"
+				/>
+			</div>
 		</div>
 	</div>
 </footer>
@@ -854,7 +935,51 @@
 		transform: translateY(-2px);
 	}
 
+	.contact__sleep {
+		position: absolute;
+		left: clamp(0.5rem, 4vw, 4rem);
+		bottom: -1.5%;
+		z-index: 2;
+		width: clamp(15rem, 27vw, 30rem);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.contact__sleep-img {
+		display: block;
+		width: 100%;
+		height: auto;
+		user-select: none;
+	}
+	.contact__bye {
+		position: absolute;
+		left: 8%;
+		bottom: 92%;
+		padding: 0.5rem 0.9rem;
+		border-radius: 1rem;
+		background: var(--fg-dark);
+		color: var(--black);
+		font-family: var(--ff-body);
+		font-size: 0.9rem;
+		font-weight: 600;
+		white-space: nowrap;
+		opacity: 0;
+		visibility: hidden;
+	}
+	.contact__bye::after {
+		content: '';
+		position: absolute;
+		left: 22%;
+		bottom: -4px;
+		width: 10px;
+		height: 10px;
+		background: inherit;
+		rotate: 45deg;
+	}
+
 	.contact__ending-mobile {
+		display: none;
+	}
+	.contact__sleep-mobile {
 		display: none;
 	}
 	.contact__ending-mobile-heading {
@@ -999,8 +1124,21 @@
 			text-align: left;
 			flex-wrap: wrap;
 		}
-		.contact__ending {
+		.contact__ending,
+		.contact__sleep {
 			display: none;
+		}
+		.contact__sleep-mobile {
+			position: relative;
+			display: block;
+			width: min(72vw, 18rem);
+			margin-top: clamp(1.25rem, 5vh, 2.25rem);
+			opacity: 0;
+			pointer-events: none;
+		}
+		.contact__sleep-mobile .contact__bye {
+			left: 4%;
+			bottom: 96%;
 		}
 		.contact__ending-mobile {
 			position: relative;
