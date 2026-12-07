@@ -5,12 +5,14 @@
 		touchLines = ['aduh!', 'jangan dicolek terus', 'JANGAN!!!'],
 		ambientLines = [],
 		wakeLine = 'eh, balik lagi!',
+		calmLine = 'huft... yaudah',
 		idleMs = 5000,
 		angryMs = 3000
 	}: {
 		touchLines?: string[];
 		ambientLines?: string[];
 		wakeLine?: string;
+		calmLine?: string;
 		idleMs?: number;
 		angryMs?: number;
 	} = $props();
@@ -142,7 +144,20 @@
 		function rage() {
 			angry = true;
 			clearTimeout(calmId);
-			calmId = setTimeout(() => (angry = false), angryMs);
+			calmId = setTimeout(calm, angryMs);
+		}
+
+		// Reda: gambar crossfade (CSS), badan "kempes" sebentar seperti menghela napas.
+		function calm() {
+			angry = false;
+			if (asleep) return;
+			if (!reduce) {
+				gsap
+					.timeline()
+					.to(hop, { scaleY: 0.9, scaleX: 1.06, duration: 0.25, ease: 'power2.out' })
+					.to(hop, { scaleX: 1, scaleY: 1, duration: 0.7, ease: 'elastic.out(1,.45)' });
+			}
+			say(calmLine);
 		}
 
 		function sleep() {
@@ -327,6 +342,9 @@
 		user-select: none;
 		pointer-events: none;
 	}
+	.maskot__img {
+		transition: opacity 0.4s ease;
+	}
 	.maskot__img--angry {
 		opacity: 0;
 	}
@@ -338,6 +356,15 @@
 	}
 	.maskot--angry .maskot__img--angry {
 		opacity: 1;
+	}
+	/* Masuk marah harus instan, baru meredanya pelan. */
+	.maskot--angry .maskot__img {
+		transition-duration: 0s;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.maskot__img {
+			transition: none;
+		}
 	}
 	.maskot__patch,
 	.maskot__eye {
