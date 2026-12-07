@@ -5,12 +5,14 @@
 		touchLines = ['aduh!', 'jangan dicolek terus', 'JANGAN!!!'],
 		ambientLines = [],
 		wakeLine = 'eh, balik lagi!',
-		idleMs = 5000
+		idleMs = 5000,
+		angryMs = 3000
 	}: {
 		touchLines?: string[];
 		ambientLines?: string[];
 		wakeLine?: string;
 		idleMs?: number;
+		angryMs?: number;
 	} = $props();
 
 	// Mata digambar ulang di atas ilustrasi supaya bisa berkedip dan mengikuti kursor.
@@ -37,6 +39,7 @@
 
 	let line = $state('');
 	let shout = $state(false);
+	let angry = $state(false);
 
 	let poke = () => {};
 
@@ -61,6 +64,7 @@
 			let hideId: ReturnType<typeof setTimeout> | undefined;
 			let touchResetId: ReturnType<typeof setTimeout> | undefined;
 			let blinkId: ReturnType<typeof setTimeout> | undefined;
+			let calmId: ReturnType<typeof setTimeout> | undefined;
 
 			gsap.set([float, hop], { transformOrigin: '50% 100%' });
 			gsap.set(zs, { opacity: 0 });
@@ -135,6 +139,12 @@
 			hideId = setTimeout(hideBubble, loud ? 2600 : 3200);
 		}
 
+		function rage() {
+			angry = true;
+			clearTimeout(calmId);
+			calmId = setTimeout(() => (angry = false), angryMs);
+		}
+
 		function sleep() {
 			asleep = true;
 			hideBubble();
@@ -203,6 +213,7 @@
 			const loud = i === touchLines.length - 1;
 			startle();
 			say(touchLines[i], loud);
+			if (loud) rage();
 			clearTimeout(touchResetId);
 			touchResetId = setTimeout(() => (touches = 0), 6000);
 			armIdle();
@@ -234,7 +245,7 @@
 			cleanup = () => {
 				activityEvents.forEach((n) => window.removeEventListener(n, activity));
 				window.removeEventListener('pointermove', onMove);
-				[idleId, hideId, touchResetId, blinkId, ...timers].forEach((id) => clearTimeout(id));
+				[idleId, hideId, touchResetId, blinkId, calmId, ...timers].forEach((id) => clearTimeout(id));
 				gsap.killTweensOf([hop, look, float, bubble, img, eyes, zs, bang]);
 			};
 		});
@@ -246,7 +257,7 @@
 	});
 </script>
 
-<div class="maskot" bind:this={root}>
+<div class="maskot" class:maskot--angry={angry} bind:this={root}>
 	<p class="maskot__bubble" class:maskot__bubble--shout={shout} bind:this={bubble} role="status">
 		{line}
 	</p>
@@ -259,6 +270,14 @@
 						class="maskot__img"
 						bind:this={img}
 						src="/maskot/idle.webp"
+						alt=""
+						width="800"
+						height="800"
+						draggable="false"
+					/>
+					<img
+						class="maskot__img maskot__img--angry"
+						src="/maskot/angry.webp"
 						alt=""
 						width="800"
 						height="800"
@@ -307,6 +326,18 @@
 		height: 100%;
 		user-select: none;
 		pointer-events: none;
+	}
+	.maskot__img--angry {
+		opacity: 0;
+	}
+	/* Ilustrasi marah punya mata sendiri, jadi mata & tambalan buatan disembunyikan. */
+	.maskot--angry .maskot__img:not(.maskot__img--angry),
+	.maskot--angry .maskot__patch,
+	.maskot--angry .maskot__eye {
+		opacity: 0;
+	}
+	.maskot--angry .maskot__img--angry {
+		opacity: 1;
 	}
 	.maskot__patch,
 	.maskot__eye {
