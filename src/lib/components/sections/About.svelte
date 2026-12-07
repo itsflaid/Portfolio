@@ -104,6 +104,7 @@
 				layer();
 				gsap.set(words, { opacity: 0.14 });
 				gsap.set(q('.shade'), { autoAlpha: 1 });
+				gsap.set(q('.card__light'), { opacity: 1 });
 				// Teks menunggu di bawah tepi layar sampai gilirannya naik.
 				const intro = q('.intro')[0] as HTMLElement;
 				const below = () => stageEl.offsetHeight - intro.offsetTop;
@@ -133,6 +134,7 @@
 				// Latar baru berubah terang saat teks mulai terlihat dari bawah.
 				tl.fromTo(intro, { y: below }, { y: 0, duration: 0.9, ease: 'power1.out' }, 0.6)
 					.fromTo(q('.shade'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.25, ease: 'sine.inOut' }, 0.65)
+					.fromTo(q('.card__light'), { opacity: 1 }, { opacity: 0, duration: 0.25, ease: 'sine.inOut' }, 0.65)
 					.fromTo(words, { opacity: 0.14 }, { opacity: 1, duration: 0.3, stagger: 0.06, ease: 'none' }, 1.2)
 					.fromTo(q('.intro__extra'), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.4, stagger: 0.12 }, 1.5)
 					.fromTo(q('.intro'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4 }, 3.3)
@@ -182,6 +184,15 @@
 					}
 				);
 				gsap.fromTo(
+					q('.card__light'),
+					{ opacity: 1 },
+					{
+						opacity: 0,
+						ease: 'sine.inOut',
+						scrollTrigger: { trigger: q('.intro__text')[0], start: 'top 92%', end: 'top 76%', scrub: true }
+					}
+				);
+				gsap.fromTo(
 					words,
 					{ opacity: 0.14 },
 					{
@@ -222,7 +233,10 @@
 					<img src="/about/{album === 'events' ? 'event' : 'daily'}{n}.webp" alt="" decoding="async" />
 				</div>
 			{/each}
-			<div class="card card--logo"><img src="/logo/logo-nav.png" alt="" decoding="async" /></div>
+			<div class="card card--logo">
+				<img src="/logo/logo-nav.png" alt="" decoding="async" />
+				<div class="card__light"><img src="/logo/logo-mark.png" alt="" decoding="async" /></div>
+			</div>
 		</div>
 
 		<div class="intro">
@@ -356,6 +370,16 @@
 	.card--logo img {
 		width: 52%;
 		height: auto;
+	}
+	/* Versi terang kartu logo; hanya terlihat selama latar masih hitam. */
+	.card__light {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: #e8e8e5;
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	.intro {
