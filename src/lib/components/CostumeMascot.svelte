@@ -78,6 +78,17 @@
 		burst();
 	}
 
+	// Tampil/sembunyi tanpa animasi: dipakai saat maskot masuk dan keluar lewat tepi layar.
+	export function show() {
+		gsap.killTweensOf(root);
+		gsap.set(root, { autoAlpha: 1, scale: 1 });
+	}
+
+	export function hide() {
+		gsap.killTweensOf(root);
+		gsap.set(root, { autoAlpha: 0 });
+	}
+
 	export function leave() {
 		gsap.killTweensOf(root);
 		gsap.to(root, { autoAlpha: 0, scale: 0.8, duration: 0.25, ease: 'power1.in' });

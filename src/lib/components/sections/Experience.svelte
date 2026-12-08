@@ -14,11 +14,23 @@
 		'/maskot/costume-self.webp'
 	];
 
+	// Celetukan maskot di desktop, urutannya sama dengan entries.
+	const SAYS = ['Aku esemka', 'Aku pkl', 'Aku anak UIN', 'Aku pengangguran'];
+
 	let sectionEl: HTMLElement;
 	let spineEl: HTMLElement;
 	let timelineEl: HTMLElement;
 	let mascotEl: HTMLElement;
-	let mascot: { set: (i: number) => void; swap: (i: number) => void; enter: () => void; travel: (v: number, dir: number, p: number) => void; leave: () => void };
+	let mascot: {
+		set: (i: number) => void;
+		swap: (i: number) => void;
+		enter: () => void;
+		travel: (v: number, dir: number, p: number) => void;
+		show: () => void;
+		hide: () => void;
+		leave: () => void;
+	};
+	let bubbleEl: HTMLElement;
 	let headingEl: HTMLHeadingElement;
 	let entryEls: HTMLElement[] = [];
 	let tickEls: HTMLElement[] = [];
@@ -165,9 +177,12 @@
 
 		const mm = gsap.matchMedia();
 
-		// Desktop: satu maskot meluncur mengikuti scroll dari sisi kosong satu entri ke entri berikutnya.
+		// Desktop: maskot masuk dari tepi luar layar di sisi kosong entri yang sedang dibaca, lalu berceletuk.
+		// Pindah entri = keluar lewat tepi yang sama, ganti kostum, masuk lagi dari sisi entri berikutnya.
 		mm.add('(min-width: 701px)', () => {
 			mascot.set(0);
+			let cur = -1;
+			let tl: gsap.core.Timeline | undefined;
 
 			const spot = (i: number) => {
 				const box = timelineEl.getBoundingClientRect();
@@ -179,47 +194,108 @@
 				return { x: cx - size / 2, y: cy - size / 2 };
 			};
 
-			ScrollTrigger.create({
-				trigger: entryEls[0],
-				start: 'top 85%',
-				onEnter: () => mascot.enter(),
-				onLeaveBack: () => mascot.leave()
-			});
+			// Posisi x di luar layar pada sisi tempat maskot entri i berdiri (entri kiri -> maskot kanan).
+			const offscreen = (i: number) => {
+				const left = timelineEl.getBoundingClientRect().left;
+				const size = mascotEl.offsetWidth;
+				return entries[i].side === 'left' ? window.innerWidth - left + 12 : -left - size - 12;
+			};
+			// Arah gerak saat masuk: dari kanan berarti ke kiri (-1), dari kiri berarti ke kanan (+1).
+			const inDir = (i: number) => (entries[i].side === 'left' ? -1 : 1);
 
-			const dir = (i: number) => Math.sign(spot(i + 1).x - spot(i).x);
+			const setActive = (next: number) => {
+				if (next === cur) return;
+				const prev = cur;
+				cur = next;
+				tl?.kill();
+				tl = gsap.timeline();
 
-			entries.slice(0, -1).forEach((_, i) => {
-				const first = i === 0;
-				// Jeda 40px di tiap sisi supaya maskot sempat diam sebelum berangkat lagi.
-				gsap
-					.timeline({
-						scrollTrigger: {
-							trigger: entryEls[i],
-							start: 'center center-=40',
-							endTrigger: entryEls[i + 1],
-							end: 'center center+=40',
-							// Angka scrub membuat maskot menyusul scroll dengan sedikit tertinggal, bukan menempel kaku.
-							scrub: 0.9,
-							invalidateOnRefresh: true,
-							onUpdate: (self) => mascot.travel(self.getVelocity(), dir(i), self.progress),
-							onScrubComplete: () => mascot.travel(0, 0, 0),
-							onLeave: () => mascot.swap(i + 1),
-							onEnterBack: () => mascot.swap(i)
-						}
-					})
-					.fromTo(
+				if (prev >= 0) {
+					tl.to(bubbleEl, { autoAlpha: 0, scale: 0.6, duration: 0.15, ease: 'power1.in' }, 0).to(
 						mascotEl,
-						{ x: () => spot(i).x },
-						{ x: () => spot(i + 1).x, ease: 'sine.inOut', duration: 1, immediateRender: first },
-						0
-					)
-					.fromTo(
-						mascotEl,
-						{ y: () => spot(i).y },
-						{ y: () => spot(i + 1).y, ease: 'none', duration: 1, immediateRender: first },
+						{
+							x: () => offscreen(prev),
+							duration: 0.4,
+							ease: 'power2.in',
+							onUpdate: function (this: gsap.core.Tween) {
+								mascot.travel(700, -inDir(prev), this.progress());
+							}
+						},
 						0
 					);
+				}
+
+				if (next < 0) {
+					tl.add(() => {
+						mascot.travel(0, 0, 0);
+						mascot.hide();
+					});
+					return;
+				}
+
+				tl.add(() => {
+					mascot.set(next);
+					mascot.show();
+					bubbleEl.textContent = SAYS[next];
+					gsap.set(bubbleEl, { autoAlpha: 0 });
+					gsap.set(mascotEl, { x: offscreen(next), y: spot(next).y });
+				})
+					.to(mascotEl, {
+						x: () => spot(next).x,
+						duration: 0.8,
+						ease: 'back.out(1.25)',
+						onUpdate: function (this: gsap.core.Tween) {
+							mascot.travel(700, inDir(next), this.progress());
+						},
+						onComplete: () => mascot.travel(0, 0, 0)
+					})
+					.fromTo(
+						bubbleEl,
+						{ autoAlpha: 0, scale: 0.3 },
+						{ autoAlpha: 1, scale: 1, duration: 0.4, ease: 'back.out(2.2)' },
+						'-=0.25'
+					);
+			};
+
+			// Yang aktif adalah entri yang pusatnya paling dekat tengah layar; pindah hanya kalau selisihnya jelas.
+			const pick = () => {
+				const mid = window.innerHeight / 2;
+				const dist = (i: number) => {
+					const r = (entryEls[i].querySelector('.xp__body') as HTMLElement).getBoundingClientRect();
+					return Math.abs(r.top + r.height / 2 - mid);
+				};
+				let best = 0;
+				entries.forEach((_, i) => {
+					if (dist(i) < dist(best)) best = i;
+				});
+				if (cur >= 0 && best !== cur && dist(best) > dist(cur) - 60) return;
+				setActive(best);
+			};
+
+			ScrollTrigger.create({
+				trigger: timelineEl,
+				start: 'top 75%',
+				end: 'bottom 25%',
+				onEnter: pick,
+				onEnterBack: pick,
+				onUpdate: pick,
+				onLeave: () => setActive(-1),
+				onLeaveBack: () => setActive(-1)
 			});
+
+			// Layar di-resize: maskot yang sedang diam ikut ke posisi barunya.
+			const onRefresh = () => {
+				if (cur < 0 || tl?.isActive()) return;
+				const p = spot(cur);
+				gsap.set(mascotEl, { x: p.x, y: p.y });
+			};
+			ScrollTrigger.addEventListener('refresh', onRefresh);
+
+			return () => {
+				ScrollTrigger.removeEventListener('refresh', onRefresh);
+				tl?.kill();
+				mascot.hide();
+			};
 		});
 
 		// Mobile: maskot kecil menetap di kanan bawah, hanya kostumnya yang ikut entri yang sedang dibaca.
@@ -292,6 +368,7 @@
 		</ul>
 		<div class="xp__mascot" bind:this={mascotEl} aria-hidden="true">
 			<CostumeMascot bind:this={mascot} srcs={COSTUMES} />
+			<span class="xp__say" bind:this={bubbleEl}></span>
 		</div>
 	</div>
 </section>
@@ -426,6 +503,33 @@
 		width: var(--xp-m);
 		height: var(--xp-m);
 		pointer-events: none;
+	}
+	.xp__say {
+		position: absolute;
+		left: 50%;
+		bottom: 90%;
+		translate: -50% 0;
+		transform-origin: 50% 100%;
+		padding: 0.45rem 0.85rem;
+		border-radius: 999px;
+		background: var(--black);
+		color: var(--white);
+		font-family: var(--ff-body);
+		font-size: 0.9rem;
+		font-weight: 500;
+		white-space: nowrap;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.xp__say::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 100%;
+		translate: -50% 0;
+		border: 6px solid transparent;
+		border-top-color: var(--black);
 	}
 	.xp__spine {
 		position: absolute;
