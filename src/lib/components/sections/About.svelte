@@ -178,13 +178,40 @@
 					// Begitu kartu menempati slot, diganti grid asli yang bisa pindah tab.
 					.fromTo(q('.panel__grid'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01, immediateRender: true }, 6.58)
 					.fromTo(deckEl, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.01 }, 6.59)
-					.fromTo(
-						buddyEl,
-						{ autoAlpha: 0, scale: 0.6 },
-						{ autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.7)', immediateRender: true },
-						6.4
-					)
+					// Pengganti jeda setelah panel jadi; kemunculan maskot ada di bawah, berbasis waktu.
 					.to({}, { duration: 0.8 }, 6.6);
+
+				// Maskot muncul berbasis waktu, bukan ikut digeser scroll. Kalau ikut scrub, scroll cepat
+				// membuatnya loncat tanpa gerakan dan hanya scroll pelan yang memperlihatkan lompatannya.
+				const buddyAt = 6.4 / tl.duration();
+				const buddyIn = gsap.fromTo(
+					buddyEl,
+					{ autoAlpha: 0, scale: 0.6 },
+					{
+						autoAlpha: 1,
+						scale: 1,
+						duration: 0.6,
+						ease: 'back.out(1.7)',
+						paused: true,
+						onComplete: () => react()
+					}
+				);
+				let buddyOn = false;
+				const syncBuddy = (progress: number, instant = false) => {
+					const on = progress >= buddyAt;
+					if (on === buddyOn && !instant) return;
+					buddyOn = on;
+					if (instant) buddyIn.progress(on ? 1 : 0, true).pause();
+					else if (on) buddyIn.timeScale(1).play();
+					else buddyIn.timeScale(2).reverse();
+				};
+				ScrollTrigger.create({
+					trigger: sectionEl,
+					start: 'top top',
+					end: 'bottom bottom',
+					onUpdate: (self) => syncBuddy(self.progress),
+					onRefresh: (self) => syncBuddy(self.progress, true)
+				});
 
 				return () => {
 					album = 'daily';
