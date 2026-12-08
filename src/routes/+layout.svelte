@@ -4,6 +4,7 @@
 	import { injectAnalytics } from "@vercel/analytics/sveltekit";
 	import { SITE } from "$lib/data/site";
 	import { SITE_URL, serializeJsonLd } from "$lib/seo";
+	import IdleSleep from "$lib/components/IdleSleep.svelte";
 
 	injectAnalytics({ mode: dev ? "development" : "production" });
 
@@ -37,3 +38,4 @@
 </svelte:head>
 
 <slot />
+<IdleSleep />
