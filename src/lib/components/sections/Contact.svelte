@@ -130,22 +130,50 @@
 		});
 	}
 
-	// Celetuk perpisahan muncul sebentar lalu hilang sendiri.
-	function sayBye(el: HTMLElement) {
-		gsap.killTweensOf(el);
-		gsap
-			.timeline()
+	// Gelembung muncul sebagai titik-titik dulu, berubah jadi "bye bye", hilang, lalu 7 detik kemudian ulang.
+	function byeLoop(el: HTMLElement) {
+		const dots = el.querySelector<HTMLElement>('.contact__bye-dots')!;
+		const text = el.querySelector<HTMLElement>('.contact__bye-text')!;
+		const dot = gsap.utils.toArray<HTMLElement>(dots.children);
+		return gsap
+			.timeline({ paused: true, repeat: -1, repeatDelay: 7 })
+			.set(text, { display: 'none' })
+			.set(dots, { display: 'inline-flex' })
 			.fromTo(
 				el,
-				{ autoAlpha: 0, y: 8, scale: 0.9 },
+				{ autoAlpha: 0, y: 8, scale: 0.5 },
 				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.35, ease: 'back.out(2)' }
 			)
+			.fromTo(dot, { y: 0 }, { y: -3, duration: 0.28, ease: 'sine.inOut', yoyo: true, repeat: 3, stagger: 0.1 })
+			.set(dots, { display: 'none' })
+			.set(text, { display: 'inline' })
+			.fromTo(el, { scale: 0.8 }, { scale: 1, duration: 0.3, ease: 'back.out(3)' }, '<')
 			.to(el, { autoAlpha: 0, duration: 0.3 }, '+=2.8');
 	}
 
-	function breathe(el: HTMLElement) {
-		gsap.set(el, { transformOrigin: '50% 100%' });
-		gsap.to(el, { scaleY: 1.025, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+	// Napas pelan, kedutan sesekali seperti mimpi, dan huruf "z" yang naik dari kepala.
+	function sleepLife(wrap: HTMLElement, img: HTMLElement) {
+		gsap.set(img, { transformOrigin: '50% 100%' });
+		gsap.to(img, { scaleY: 1.03, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+
+		gsap
+			.timeline({ repeat: -1, repeatDelay: 5 })
+			.to(img, { skewX: 1.6, scaleX: 1.01, duration: 0.12, ease: 'sine.out' })
+			.to(img, { skewX: -1.2, duration: 0.16, ease: 'sine.inOut' })
+			.to(img, { skewX: 0, scaleX: 1, duration: 0.5, ease: 'elastic.out(1,.4)' });
+
+		const zs = gsap.utils.toArray<HTMLElement>(wrap.querySelectorAll('.contact__z'));
+		gsap.set(zs, { opacity: 0 });
+		gsap.timeline({ repeat: -1 }).fromTo(
+			zs,
+			{ opacity: 0, x: 0, y: 0, scale: 0.5 },
+			{
+				keyframes: { opacity: [0, 0.85, 0], x: [0, 8, 18], y: [0, -22, -48], scale: [0.5, 0.9, 1.2] },
+				duration: 2.6,
+				ease: 'sine.out',
+				stagger: 0.85
+			}
+		);
 	}
 
 	onMount(() => {
@@ -272,16 +300,18 @@
 				1.0
 			);
 
-			breathe(sleepImgEl);
+			sleepLife(sleepEl, sleepImgEl);
+			const byeTl = byeLoop(byeEl);
 			const bye = ScrollTrigger.create({
 				trigger: contactEl,
 				start: 'bottom bottom+=40',
-				onEnter: () => sayBye(byeEl),
-				onLeaveBack: () => gsap.to(byeEl, { autoAlpha: 0, duration: 0.2, overwrite: true })
+				onEnter: () => byeTl.play(0),
+				onLeaveBack: () => byeTl.pause(0)
 			});
 
 			return () => {
 				bye.kill();
+				byeTl.kill();
 				tl.scrollTrigger?.kill();
 				tl.kill();
 				curtain.scrollTrigger?.kill();
@@ -354,16 +384,18 @@
 				0.8
 			);
 
-			breathe(mobileSleepImgEl);
+			sleepLife(mobileSleepEl, mobileSleepImgEl);
+			const mobileByeTl = byeLoop(mobileByeEl);
 			const mobileBye = ScrollTrigger.create({
 				trigger: mobileEndingEl,
 				start: 'top 40%',
-				onEnter: () => sayBye(mobileByeEl),
-				onLeaveBack: () => gsap.to(mobileByeEl, { autoAlpha: 0, duration: 0.2, overwrite: true })
+				onEnter: () => mobileByeTl.play(0),
+				onLeaveBack: () => mobileByeTl.pause(0)
 			});
 
 			return () => {
 				mobileBye.kill();
+				mobileByeTl.kill();
 				darkTl.scrollTrigger?.kill();
 				darkTl.kill();
 				mobileEndingTl.scrollTrigger?.kill();
@@ -505,7 +537,11 @@
 			</div>
 
 			<div class="contact__sleep" bind:this={sleepEl} aria-hidden="true">
-				<span class="contact__bye" bind:this={byeEl}>bye bye</span>
+				<span class="contact__bye" bind:this={byeEl}>
+					<span class="contact__bye-dots"><span></span><span></span><span></span></span>
+					<span class="contact__bye-text">bye bye</span>
+				</span>
+				<span class="contact__zzz"><span class="contact__z">z</span><span class="contact__z">z</span><span class="contact__z">z</span></span>
 				<img
 					class="contact__sleep-img"
 					bind:this={sleepImgEl}
@@ -541,7 +577,11 @@
 			</button>
 
 			<div class="contact__sleep-mobile" bind:this={mobileSleepEl} aria-hidden="true">
-				<span class="contact__bye" bind:this={mobileByeEl}>bye bye</span>
+				<span class="contact__bye" bind:this={mobileByeEl}>
+					<span class="contact__bye-dots"><span></span><span></span><span></span></span>
+					<span class="contact__bye-text">bye bye</span>
+				</span>
+				<span class="contact__zzz"><span class="contact__z">z</span><span class="contact__z">z</span><span class="contact__z">z</span></span>
 				<img
 					class="contact__sleep-img"
 					bind:this={mobileSleepImgEl}
@@ -965,6 +1005,33 @@
 		white-space: nowrap;
 		opacity: 0;
 		visibility: hidden;
+	}
+	.contact__bye-dots {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		height: 1.35em;
+	}
+	.contact__bye-dots span {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--black);
+	}
+	.contact__zzz {
+		position: absolute;
+		left: 44%;
+		bottom: 66%;
+		pointer-events: none;
+	}
+	.contact__z {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		font-family: var(--ff-display);
+		font-size: clamp(1rem, 1.8vw, 1.6rem);
+		color: var(--fg-dark);
+		opacity: 0;
 	}
 	.contact__bye::after {
 		content: '';
