@@ -5,6 +5,21 @@
 	import { renderScramble } from '$lib/scramble';
 	import { refreshWhenIdle } from '$lib/scroll';
 	import { SITE } from '$lib/data/site';
+	import { bubbleLoop } from '$lib/bubbleLoop';
+
+	// Celetukan saat tidak dicolek; bergantian otomatis.
+	const HANG_LINES = ['gg kan', 'Mutualan yuk', 'Kasih star ya'];
+	// Celetukan saat dicolek, urut per colekan. Colekan ke-POKE_SNAP memutus talinya.
+	const POKE_LINES = ['jangan digoyangin', 'jangan', 'JANGAN!!!'];
+	const POKE_SNAP = POKE_LINES.length + 1;
+	// Jarak maksimum antar colekan. Lewat dari ini, hitungan colekan dan teks diulang dari awal.
+	const POKE_WINDOW = 3;
+	// Amplitudo ayun (derajat): dasar saat diam, dan sentakan per colekan.
+	const SWING_BASE = 4;
+	const SWING_KICK = [12, 20, 30];
+	const SWING_PERIOD = 4.4;
+	// Gambar dipotong tepat di atas tangan (260 dari 1536 px) tempat tali CSS menggantikannya saat putus.
+	const ROPE_CUT = '16.9%';
 
 	type Day = { count: number; date: string };
 	type Stats = {
@@ -56,6 +71,15 @@
 	let legendEl: HTMLElement;
 	let monthlyEl: HTMLElement;
 	let insightEl: HTMLElement;
+	let hangEl: HTMLElement;
+	let swingEl: HTMLElement;
+	let stageEl: HTMLElement;
+	let ripEl: HTMLElement;
+	let ropeEl: HTMLElement;
+	let bitsEl: HTMLElement;
+	let hangImgEl: HTMLElement;
+	let hangBubbleEl: HTMLElement;
+	let hangPokeBubbleEl: HTMLElement;
 	let rightEl: HTMLElement;
 	let totalNumEl: HTMLElement;
 	let streakNumEl: HTMLElement;
@@ -125,6 +149,208 @@
 		monthlyEl.style.width = `${target}px`;
 		monthlyEl.style.maxWidth = '100%';
 	}
+
+	// Maskot menggantung dari tepi atas stage: berayun, gelembung bergantian, bisa dicolek.
+	// Colekan ke-4 memutus tali dan maskotnya jatuh; tidak muncul lagi sampai halaman dimuat ulang.
+	// Jalan hanya saat section terlihat lewat IntersectionObserver, supaya tidak menambah ScrollTrigger.
+	onMount(() => {
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			hangBubbleEl.textContent = HANG_LINES[0];
+			gsap.set([hangEl, hangBubbleEl], { autoAlpha: 1 });
+			hangImgEl.style.pointerEvents = 'none';
+			return;
+		}
+
+		// Poros ayun = ujung atas tali (42.7% lebar gambar).
+		gsap.set(swingEl, { transformOrigin: '42.7% 0%' });
+		const swing = { amp: SWING_BASE, t: 0 };
+		const setRotation = gsap.quickSetter(swingEl, 'rotation', 'deg') as (v: number) => void;
+		const sway = (_time: number, deltaMs: number) => {
+			swing.t += deltaMs / 1000;
+			setRotation(-swing.amp * Math.cos((swing.t * Math.PI * 2) / SWING_PERIOD));
+		};
+		const startSway = () => {
+			gsap.ticker.remove(sway);
+			gsap.ticker.add(sway);
+		};
+		const stopSway = () => gsap.ticker.remove(sway);
+
+		const talk = bubbleLoop(hangBubbleEl, { lines: HANG_LINES });
+		let drop: gsap.core.Tween | null = null;
+		let kick: gsap.core.Timeline | null = null;
+		let reset: gsap.core.Tween | null = null;
+		let pokes = 0;
+		let gone = false;
+
+		// Tanpa colekan selama POKE_WINDOW: hitungan dan teks colekan diulang, celetukan biasa lanjut.
+		const settle = () => {
+			pokes = 0;
+			gsap.to(hangPokeBubbleEl, { autoAlpha: 0, duration: 0.25 });
+			talk.restart();
+		};
+
+		const burst = () => {
+			const bits = gsap.utils.toArray<HTMLElement>(bitsEl.children);
+			bits.forEach((el, i) => {
+				const a = (i / bits.length) * Math.PI * 2 + gsap.utils.random(-0.3, 0.3);
+				const r = gsap.utils.random(28, 70);
+				gsap.fromTo(
+					el,
+					{ x: 0, y: 0, opacity: 1, scale: 1, rotation: 0 },
+					{
+						x: Math.cos(a) * r,
+						y: Math.sin(a) * r - 12,
+						rotation: gsap.utils.random(-180, 180),
+						scale: gsap.utils.random(0.5, 1.2),
+						opacity: 0,
+						duration: gsap.utils.random(0.4, 0.7),
+						ease: 'power2.out'
+					}
+				);
+			});
+		};
+
+		const snap = () => {
+			gone = true;
+			io.disconnect();
+			talk.kill();
+			kick?.kill();
+			reset?.kill();
+			gsap.set([hangBubbleEl, hangPokeBubbleEl], { autoAlpha: 0 });
+			stopSway();
+			hangImgEl.style.pointerEvents = 'none';
+
+			// Sudut saat putus: badan jatuh lurus ke bawah layar, tali sisa digantung lurus lagi.
+			const deg = Number(gsap.getProperty(swingEl, 'rotation'));
+			const rad = (deg * Math.PI) / 180;
+			const fall = window.innerHeight * 1.3;
+			const side = gsap.utils.random(-50, 50);
+
+			// Tempat jatuh: dasar layar tepat di bawah tali. Dihitung dalam koordinat stage supaya ikut tergulung bersama halaman.
+			const stageBox = stageEl.getBoundingClientRect();
+			const ropeBox = ropeEl.getBoundingClientRect();
+			const ripX = gsap.utils.clamp(56, stageBox.width - 56, ropeBox.left + ropeBox.width / 2 - stageBox.left);
+			const ripY = window.innerHeight - stageBox.top - 28;
+
+			// Nisan sejenak: muncul 3 detik, lalu naik sambil memudar dan mengabur.
+			const showRip = () => {
+				gsap.set(ripEl, { left: ripX, top: ripY, xPercent: -50, yPercent: -100 });
+				gsap
+					.timeline()
+					.fromTo(
+						ripEl,
+						{ autoAlpha: 0, y: 14, scale: 0.6 },
+						{ autoAlpha: 1, y: 0, scale: 1, duration: 0.35, ease: 'back.out(2.4)' }
+					)
+					.to(
+						ripEl,
+						{ y: -80, scale: 1.12, autoAlpha: 0, filter: 'blur(6px)', duration: 1.2, ease: 'power2.in' },
+						'+=2.65'
+					);
+			};
+
+			// Potong bagian tali di gambar, ganti dengan tali CSS yang lalu mengerut ke atas.
+			gsap.set(hangImgEl, { clipPath: `inset(${ROPE_CUT} 0% 0% 0%)`, transformOrigin: '50% 50%' });
+			gsap.set(ropeEl, { autoAlpha: 1, transformOrigin: '50% 0%' });
+			burst();
+
+			gsap
+				.timeline({
+					onComplete: () => {
+						gsap.set(hangImgEl, { autoAlpha: 0 });
+						showRip();
+					}
+				})
+				.to(ropeEl, { scaleY: 0.18, duration: 0.16, ease: 'power4.out' }, 0)
+				.to(
+					ropeEl,
+					{
+						keyframes: { rotation: [-deg + 16, -deg - 11, -deg + 6, -deg - 3, -deg], easeEach: 'sine.inOut' },
+						duration: 1
+					},
+					0
+				)
+				.to(
+					hangImgEl,
+					{ rotation: (side < 0 ? -1 : 1) * gsap.utils.random(25, 45), duration: 0.9, ease: 'power1.in' },
+					0
+				)
+				.to(
+					hangImgEl,
+					{
+						x: fall * Math.sin(rad) + side,
+						y: fall * Math.cos(rad),
+						duration: 0.95,
+						ease: 'power2.in'
+					},
+					0.05
+				);
+		};
+
+		const onPoke = () => {
+			if (gone) return;
+			reset?.kill();
+			pokes += 1;
+			if (pokes >= POKE_SNAP) {
+				snap();
+				return;
+			}
+			talk.pause(0);
+			gsap.set(hangBubbleEl, { autoAlpha: 0 });
+			hangPokeBubbleEl.textContent = POKE_LINES[pokes - 1];
+			gsap.fromTo(
+				hangPokeBubbleEl,
+				{ autoAlpha: 0, y: 8, scale: 0.8 },
+				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.25, ease: 'back.out(3)', overwrite: true }
+			);
+			kick?.kill();
+			kick = gsap
+				.timeline()
+				.to(swing, { amp: SWING_KICK[pokes - 1], duration: 0.3, ease: 'power2.out' })
+				.to(swing, { amp: SWING_BASE, duration: 3, ease: 'power2.inOut' });
+			reset = gsap.delayedCall(POKE_WINDOW, settle);
+		};
+		hangImgEl.addEventListener('click', onPoke);
+
+		const show = () => {
+			if (gone) return;
+			drop?.kill();
+			drop = gsap.fromTo(
+				hangEl,
+				{ autoAlpha: 0, yPercent: -100 },
+				{ autoAlpha: 1, yPercent: 0, duration: 0.7, ease: 'back.out(1.6)' }
+			);
+			startSway();
+			talk.restart();
+		};
+		const hide = () => {
+			if (gone) return;
+			drop?.kill();
+			kick?.kill();
+			reset?.kill();
+			pokes = 0;
+			swing.amp = SWING_BASE;
+			stopSway();
+			talk.pause(0);
+			gsap.set([hangEl, hangBubbleEl, hangPokeBubbleEl], { autoAlpha: 0 });
+		};
+
+		const io = new IntersectionObserver(
+			([entry]) => (entry.isIntersecting ? show() : hide()),
+			{ threshold: 0.4 }
+		);
+		io.observe(sectionEl);
+
+		return () => {
+			io.disconnect();
+			hangImgEl.removeEventListener('click', onPoke);
+			stopSway();
+			drop?.kill();
+			kick?.kill();
+			reset?.kill();
+			talk.kill();
+		};
+	});
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -386,7 +612,7 @@
 </script>
 
 <section class="ghactivity" id="activity" bind:this={sectionEl}>
-	<div class="ghactivity__stage">
+	<div class="ghactivity__stage" bind:this={stageEl}>
 		<span class="ghactivity__mark" aria-hidden="true" bind:this={markEl}>
 			<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 				<path
@@ -394,6 +620,26 @@
 				/>
 			</svg>
 		</span>
+		<div class="ghactivity__hang" bind:this={hangEl} aria-hidden="true">
+			<div class="ghactivity__hang-swing" bind:this={swingEl}>
+				<span class="ghactivity__hang-rope" bind:this={ropeEl}></span>
+				<img
+					class="ghactivity__hang-img"
+					bind:this={hangImgEl}
+					src="/maskot/hang.webp"
+					alt=""
+					width="640"
+					height="960"
+					draggable="false"
+				/>
+				<span class="ghactivity__hang-bits" bind:this={bitsEl}>
+					{#each [0, 1, 2, 3, 4, 5, 6, 7] as _}<i></i>{/each}
+				</span>
+			</div>
+			<span class="ghactivity__hang-bubble" bind:this={hangBubbleEl}></span>
+			<span class="ghactivity__hang-bubble" bind:this={hangPokeBubbleEl}></span>
+		</div>
+		<span class="ghactivity__rip" bind:this={ripEl} aria-hidden="true">RIP🕊️</span>
 		<span class="ghactivity__dots" aria-hidden="true">
 			{#each dots as _}<i></i>{/each}
 		</span>
@@ -610,6 +856,110 @@
 	.ghactivity__dots i:nth-child(7) { animation-delay: 1.8s; }
 	.ghactivity__dots i:nth-child(8) { animation-delay: 2.1s; }
 	.ghactivity__dots i:nth-child(9) { animation-delay: 2.4s; }
+
+	.ghactivity__hang {
+		position: absolute;
+		top: -0.4rem;
+		--hang-w: clamp(5.5rem, 17vh, 10rem);
+		/* Ujung tali ada di 42.7% lebar gambar; geser supaya talinya yang tepat di tengah. */
+		left: calc(50% - var(--hang-w) * 0.427);
+		z-index: 2;
+		width: var(--hang-w);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.ghactivity__hang-swing {
+		position: relative;
+	}
+	.ghactivity__hang-img {
+		display: block;
+		width: 100%;
+		height: auto;
+		user-select: none;
+		pointer-events: auto;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	/* Tali pengganti bagian tali di gambar; baru tampil saat tali putus. Ukurannya mengikuti gambar (tali 417-457 px dari 1024, tinggi 260 dari 1536). */
+	.ghactivity__hang-rope {
+		position: absolute;
+		left: 40.7%;
+		top: 0;
+		width: 3.9%;
+		height: 16.9%;
+		background: linear-gradient(90deg, #010101 0%, #4c4a4b 22%, #1b1a1b 45%, #1b1a1b 78%, #000 100%);
+		opacity: 0;
+		visibility: hidden;
+	}
+	.ghactivity__hang-bits {
+		position: absolute;
+		left: 42.7%;
+		top: 16.9%;
+		width: 0;
+		height: 0;
+		pointer-events: none;
+	}
+	.ghactivity__hang-bits i {
+		position: absolute;
+		left: -0.2rem;
+		top: -0.2rem;
+		width: 0.4rem;
+		height: 0.4rem;
+		background: var(--black);
+		opacity: 0;
+	}
+	.ghactivity__hang-bubble {
+		position: absolute;
+		left: 82%;
+		top: 30%;
+		padding: 0.5rem 0.9rem;
+		border-radius: 1rem;
+		background: var(--black);
+		color: var(--white);
+		font-family: var(--ff-body);
+		font-size: 0.9rem;
+		font-weight: 600;
+		white-space: nowrap;
+		opacity: 0;
+		visibility: hidden;
+	}
+	.ghactivity__hang-bubble::after {
+		content: '';
+		position: absolute;
+		left: -4px;
+		top: 0.9rem;
+		width: 10px;
+		height: 10px;
+		background: inherit;
+		rotate: 45deg;
+	}
+
+	.ghactivity__rip {
+		position: absolute;
+		z-index: 3;
+		padding: 0.5rem 1rem;
+		border-radius: 1rem;
+		background: var(--black);
+		color: var(--white);
+		font-family: var(--ff-body);
+		font-size: 1rem;
+		font-weight: 600;
+		white-space: nowrap;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.ghactivity__rip::after {
+		content: '';
+		position: absolute;
+		left: calc(50% - 5px);
+		top: -4px;
+		width: 10px;
+		height: 10px;
+		background: inherit;
+		rotate: 45deg;
+	}
 
 	.ghactivity__inner {
 		position: relative;
@@ -959,6 +1309,24 @@
 			top: auto;
 			height: auto;
 			padding-block: clamp(3rem, 10vh, 4.5rem);
+		}
+		.ghactivity__hang {
+			--hang-w: 6rem;
+			left: auto;
+			/* Geser dari tepi supaya tidak menimpa tombol menu Nav di pojok kanan atas. */
+			right: 4.5rem;
+		}
+		.ghactivity__hang-bubble {
+			left: auto;
+			right: 88%;
+			top: 0.4rem;
+			font-size: 0.8rem;
+			padding: 0.4rem 0.75rem;
+		}
+		.ghactivity__hang-bubble::after {
+			left: auto;
+			right: -4px;
+			top: 0.65rem;
 		}
 		.ghactivity__inner {
 			grid-template-columns: 1fr;
