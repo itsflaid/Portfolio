@@ -81,6 +81,10 @@
 		let lineNo = 0;
 		let scaring = false;
 		let scareTl: gsap.core.Timeline | null = null;
+		// Jeritan dimuat lebih dulu supaya langsung bunyi saat maskot menghantam layar. Puncaknya sejak 0,1 detik
+		// dan mereda sekitar detik ke-2, pas dengan SCARE_S. Hanya diputar dari colekan, jadi sudah ada interaksi pengguna.
+		const scareSound = new Audio('/sound/jumpscare.mp3');
+		scareSound.preload = 'auto';
 
 		// Muncul mendadak tanpa aba-aba: layar langsung gelap dan maskot menghantam dari kecil ke besar.
 		function scare() {
@@ -89,6 +93,8 @@
 			if (!el || !img) return;
 			scaring = true;
 			scareTl?.kill();
+			scareSound.currentTime = 0;
+			void scareSound.play().catch(() => {});
 			gsap.set(el, { visibility: 'visible' });
 			const shudder = gsap.to(img, { x: 7, y: -4, duration: 0.045, yoyo: true, repeat: -1, ease: 'none' });
 			scareTl = gsap
@@ -376,6 +382,7 @@
 			angryTimer?.kill();
 			tremble?.kill();
 			scareTl?.kill();
+			scareSound.pause();
 			peekImg?.removeEventListener('click', touch);
 			peekAngry?.removeEventListener('click', touch);
 			window.removeEventListener('resize', onResize);
