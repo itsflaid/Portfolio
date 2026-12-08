@@ -233,15 +233,15 @@
 	.hint__img.is-hidden {
 		visibility: hidden;
 	}
-	/* Kanvas video 900x864 dengan gambar lama 560x840 di tengah, 4px dari atas. */
+	/* Kanvas video 708x848 dengan gambar lama 560x840 di tengah, 4px dari atas. */
 	.hint__video {
 		position: absolute;
 		left: 50%;
 		top: -0.476%;
 		translate: -50% 0;
-		width: 160.714%;
+		width: 126.429%;
 		max-width: none;
-		height: 102.857%;
+		height: 100.952%;
 		opacity: 0;
 	}
 	.hint__video.is-on {
