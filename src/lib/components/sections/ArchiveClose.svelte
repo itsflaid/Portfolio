@@ -6,8 +6,12 @@
 	import { page } from '$app/stores';
 	import { scrollToTarget } from '$lib/scroll';
 	import { bubbleLoop } from '$lib/bubbleLoop';
+	import Blink from '$lib/components/Blink.svelte';
 
 	const SLEEP_LINES = ['udah abis dek', 'Balik sono'];
+	// Celetukan saat dicolek, urut per colekan. Lewat POKE_WINDOW detik tanpa colekan, urutan diulang dari awal.
+	const POKE_LINES = ['eh?', 'jangan nyentuh2', 'balik sono!'];
+	const POKE_WINDOW = 3;
 
 	const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -22,7 +26,9 @@
 	let ctaEl: HTMLElement;
 	let sleepEl: HTMLElement;
 	let sleepImgEl: HTMLElement;
+	let imgEl: HTMLImageElement;
 	let byeEl: HTMLElement;
+	let pokeEl: HTMLElement;
 
 	async function goFeatured(e: MouseEvent) {
 		e.preventDefault();
@@ -48,6 +54,7 @@
 			gsap.set(sleepEl, { opacity: 1 });
 			byeEl.textContent = SLEEP_LINES[0];
 			gsap.set(byeEl, { autoAlpha: 1 });
+			imgEl.style.pointerEvents = 'none';
 			return;
 		}
 
@@ -72,10 +79,47 @@
 		gsap.set(sleepImgEl, { transformOrigin: '50% 100%' });
 		const breath = gsap.to(sleepImgEl, { scaleY: 1.03, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
 		const bye = bubbleLoop(byeEl, { lines: SLEEP_LINES });
+		// Aktif selama konten penutup terlihat; colekan hanya dihitung saat itu.
+		let active = false;
+		let pokes = 0;
+		let reset: gsap.core.Tween | null = null;
+		const startBye = () => {
+			active = true;
+			bye.restart();
+		};
 		const stopBye = () => {
+			active = false;
+			pokes = 0;
+			reset?.kill();
+			bye.pause(0);
+			gsap.set([byeEl, pokeEl], { autoAlpha: 0 });
+		};
+		// Tanpa colekan selama POKE_WINDOW: hitungan dan teks diulang, celetukan biasa lanjut.
+		const settle = () => {
+			pokes = 0;
+			gsap.to(pokeEl, { autoAlpha: 0, duration: 0.25 });
+			if (active) bye.restart();
+		};
+		const onPoke = () => {
+			if (!active) return;
+			reset?.kill();
 			bye.pause(0);
 			gsap.set(byeEl, { autoAlpha: 0 });
+			pokeEl.textContent = POKE_LINES[Math.min(pokes, POKE_LINES.length - 1)];
+			pokes += 1;
+			gsap.fromTo(
+				pokeEl,
+				{ autoAlpha: 0, y: 8, scale: 0.8 },
+				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.25, ease: 'back.out(3)', overwrite: true }
+			);
+			gsap.fromTo(
+				sleepImgEl,
+				{ yPercent: 0 },
+				{ yPercent: -5, duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1, overwrite: 'auto' }
+			);
+			reset = gsap.delayedCall(POKE_WINDOW, settle);
 		};
+		imgEl.addEventListener('click', onPoke);
 
 		// Start konten harus setelah end tirai, supaya konten baru muncul saat tirai sudah menutup penuh.
 		const contentTl = gsap.timeline({
@@ -84,8 +128,8 @@
 				start: 'top 25%',
 				end: 'bottom top',
 				toggleActions: 'play none none reverse',
-				onEnter: () => bye.restart(),
-				onEnterBack: () => bye.restart(),
+				onEnter: startBye,
+				onEnterBack: startBye,
 				onLeave: stopBye,
 				onLeaveBack: stopBye
 			}
@@ -106,6 +150,8 @@
 			curtainTween.kill();
 			contentTl.scrollTrigger?.kill();
 			contentTl.kill();
+			imgEl.removeEventListener('click', onPoke);
+			reset?.kill();
 			bye.kill();
 			breath.kill();
 		};
@@ -144,15 +190,19 @@
 
 	<div class="close__sleep" bind:this={sleepEl} aria-hidden="true">
 		<span class="close__bye" bind:this={byeEl}></span>
-		<img
-			class="close__sleep-img"
-			bind:this={sleepImgEl}
-			src="/maskot/sleep.webp"
-			alt=""
-			width="960"
-			height="603"
-			draggable="false"
-		/>
+		<span class="close__bye" bind:this={pokeEl}></span>
+		<span class="close__sleep-body" bind:this={sleepImgEl}>
+			<img
+				class="close__sleep-img"
+				bind:this={imgEl}
+				src="/maskot/sleep.webp"
+				alt=""
+				width="960"
+				height="603"
+				draggable="false"
+			/>
+			<Blink pose="sleep" />
+		</span>
 	</div>
 </footer>
 
@@ -257,7 +307,13 @@
 		opacity: 0;
 		pointer-events: none;
 	}
+	.close__sleep-body {
+		position: relative;
+		display: block;
+	}
 	.close__sleep-img {
+		pointer-events: auto;
+		cursor: pointer;
 		display: block;
 		width: 100%;
 		height: auto;
