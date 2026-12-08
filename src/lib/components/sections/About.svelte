@@ -680,13 +680,14 @@
 	}
 
 	@media (max-width: 860px) {
-		/* Tidak ada ruang di sisi panel, jadi duduk di atas tepi kirinya. */
+		/* Tidak ada ruang di sisi panel, jadi duduk di atas panel dengan punggung menempel ke tepi kanan layar. */
 		.panel {
 			margin-top: 4.5rem;
 		}
 		.buddy {
-			right: auto;
-			left: 1.25rem;
+			/* Selisih lebar layar dan panel dibagi dua = jarak panel ke tepi layar. */
+			right: calc((100vw - 100%) / -2);
+			left: auto;
 			bottom: calc(100% - 2px);
 			width: 4.4rem;
 		}
