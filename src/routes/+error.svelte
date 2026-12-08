@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import Grain from '$lib/components/layout/Grain.svelte';
 	import Maskot from '$lib/components/Maskot.svelte';
+	import MaskotError from '$lib/components/MaskotError.svelte';
 
 	const is404 = $derived(page.status === 404);
 	const title = $derived(is404 ? 'Halaman ini tidak ada.' : 'Ada yang rusak di sisi kami.');
@@ -68,13 +69,15 @@
 	</header>
 
 	<main class="nf__main">
-		<div class="nf__stage" class:nf__stage--plain={!is404}>
+		<div class="nf__stage">
 			<span class="nf__num" aria-hidden="true">{page.status}</span>
-			{#if is404}
-				<div class="nf__maskot">
+			<div class="nf__maskot">
+				{#if is404}
 					<Maskot ambientLines={['lho, ini di mana?', 'kayaknya kamu salah alamat deh']} />
-				</div>
-			{/if}
+				{:else}
+					<MaskotError />
+				{/if}
+			</div>
 		</div>
 
 		<h1 class="nf__title">
@@ -151,10 +154,6 @@
 		width: 100%;
 		height: var(--maskot-size);
 		margin-top: clamp(3rem, 8svh, 5rem);
-	}
-	.nf__stage--plain {
-		height: calc(var(--maskot-size) * 0.8);
-		margin-top: 0;
 	}
 	.nf__num {
 		position: absolute;
