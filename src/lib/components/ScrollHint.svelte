@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { canUseAlphaVideo } from '$lib/alphaVideo';
 	import Blink from '$lib/components/Blink.svelte';
 
 	let {
@@ -18,8 +19,6 @@
 	let bubble: HTMLElement;
 	let puffEls: HTMLElement[] = $state([]);
 
-	// Video transparan hanya dipakai di luar WebKit: Safari dan semua browser iOS memutar WebM tanpa
-	// alpha, jadi latarnya hitam. Di sana (dan saat reduce motion) tetap gambar diam yang berkedip.
 	let useVideo = $state(false);
 	let playing = $state(false);
 
@@ -29,10 +28,7 @@
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		let cancelled = false;
 		let dispose: (() => void) | undefined;
-		useVideo =
-			!reduce &&
-			!navigator.vendor.includes('Apple') &&
-			document.createElement('video').canPlayType('video/webm; codecs="vp9"') !== '';
+		useVideo = canUseAlphaVideo();
 
 		void import('gsap').then(({ gsap }) => {
 			if (cancelled) return;
