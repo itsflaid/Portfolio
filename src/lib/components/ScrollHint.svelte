@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { canUseAlphaVideo } from '$lib/alphaVideo';
+	import Blink from '$lib/components/Blink.svelte';
 
 	let {
 		text = 'scroll kebawah dek',
@@ -17,12 +19,16 @@
 	let bubble: HTMLElement;
 	let puffEls: HTMLElement[] = $state([]);
 
+	let useVideo = $state(false);
+	let playing = $state(false);
+
 	// Maskot di area kosong atas halaman, mengajak scroll. Dipasang di halaman yang di-prerender, tapi
 	// gsap tetap dimuat dinamis supaya aman kalau komponen ini suatu saat ikut dirender di server.
 	onMount(() => {
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		let cancelled = false;
 		let dispose: (() => void) | undefined;
+		useVideo = canUseAlphaVideo();
 
 		void import('gsap').then(({ gsap }) => {
 			if (cancelled) return;
@@ -71,7 +77,7 @@
 		};
 
 		// Gerakan hidup: napas, melayang pelan, goyang kecil, dan lompat kecil sesekali.
-		loops.push(
+		if (!useVideo) loops.push(
 			gsap.to(img, { scaleY: 1.025, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
 			gsap.to(body, { y: -8, duration: 1.7, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
 			gsap.fromTo(
@@ -155,15 +161,30 @@
 		<span class="hint__say" bind:this={bubble}>{text}</span>
 		<div class="hint__hop" bind:this={hop}>
 			<div class="hint__body" bind:this={body}>
-				<img
+				<div class="hint__pose" bind:this={img}>
+					<img
 					class="hint__img"
-					bind:this={img}
+						class:is-hidden={playing}
 					src="/maskot/point-down.webp"
 					alt=""
 					width="560"
 					height="840"
 					draggable="false"
 				/>
+					{#if !playing}<Blink pose="pointDown" />{/if}
+					{#if useVideo}
+						<video
+							class="hint__video"
+							class:is-on={playing}
+							src="/maskot/point-down.webm"
+							autoplay
+							muted
+							loop
+							playsinline
+							onplaying={() => (playing = true)}
+						></video>
+					{/if}
+				</div>
 			</div>
 		</div>
 	</div>
@@ -195,11 +216,32 @@
 		opacity: 0;
 		visibility: hidden;
 	}
+	.hint__pose {
+		position: relative;
+		height: 100%;
+	}
 	.hint__img {
 		display: block;
 		width: 100%;
 		height: 100%;
 		user-select: none;
+	}
+	.hint__img.is-hidden {
+		visibility: hidden;
+	}
+	/* Kanvas video 708x848 dengan gambar lama 560x840 di tengah, 4px dari atas. */
+	.hint__video {
+		position: absolute;
+		left: 50%;
+		top: -0.476%;
+		translate: -50% 0;
+		width: 126.429%;
+		max-width: none;
+		height: 100.952%;
+		opacity: 0;
+	}
+	.hint__video.is-on {
+		opacity: 1;
 	}
 	.hint__say {
 		position: absolute;

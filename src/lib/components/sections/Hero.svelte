@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { canUseAlphaVideo } from '$lib/alphaVideo';
+
+	let useVideo = $state(false);
+	let playing = $state(false);
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -40,6 +44,7 @@
 	}
 
 	onMount(() => {
+		useVideo = canUseAlphaVideo();
 		gsap.registerPlugin(ScrollTrigger);
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const q = gsap.utils.selector(frameEl);
@@ -55,7 +60,7 @@
 		}
 		const spread = () => els.forEach((el, i) => gsap.set(el, { ...pose(i), opacity: 1 }));
 
-		const peekImg = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek img');
+		const peekImg = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek-body');
 		const say = els[PEEK_CARD].querySelector<HTMLElement>('.hero__say');
 		const peekAngry = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek-angry');
 		const puffs = gsap.utils.toArray<HTMLElement>(els[PEEK_CARD].querySelectorAll('.hero__puff'));
@@ -350,7 +355,21 @@
 					{#if card.tag}<span class="hero__tag">{card.tag}</span>{/if}
 					{#if i === PEEK_CARD}
 						<span class="hero__peek">
-							<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+							<span class="hero__peek-body">
+								<img class:is-hidden={playing} src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+								{#if useVideo}
+									<video
+										class="hero__peek-video"
+										class:is-on={playing}
+										src="/maskot/peek.webm"
+										autoplay
+										muted
+										loop
+										playsinline
+										onplaying={() => (playing = true)}
+									></video>
+								{/if}
+							</span>
 							<img class="hero__peek-angry" src="/maskot/peek-angry.webp" alt="" width="720" height="647" draggable="false" />
 							<span class="hero__say"></span>
 							{#each { length: PUFFS } as _}<span class="hero__puff"></span>{/each}
@@ -437,6 +456,28 @@
 		z-index: -1;
 		width: 46%;
 		pointer-events: none;
+	}
+	.hero__peek-body {
+		position: relative;
+		display: block;
+	}
+	/* opacity, bukan visibility: gambar tetap jadi sasaran klik di bawah video. */
+	.hero__peek img.is-hidden {
+		opacity: 0;
+	}
+	/* Kanvas video 648x470 dengan gambar 640x465 di tengah, 4px dari atas. */
+	.hero__peek-video {
+		position: absolute;
+		left: -0.625%;
+		top: -0.86%;
+		width: 101.25%;
+		max-width: none;
+		height: 101.075%;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.hero__peek-video.is-on {
+		opacity: 1;
 	}
 	.hero__peek img {
 		display: block;

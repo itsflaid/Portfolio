@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
+	import Blink from '$lib/components/Blink.svelte';
 
 	// Tinggi panel modal induk; dipakai menghitung sisa ruang di atasnya supaya
 	// maskot tidak terpotong tepi layar di viewport pendek.
 	let { panelHeight = 'min(85vh, 33rem)' }: { panelHeight?: string } = $props();
 
-	let img: HTMLImageElement;
+	let img: HTMLElement;
 	let lines: HTMLElement[] = $state([]);
 	let loop: gsap.core.Timeline | undefined;
 
@@ -65,7 +66,10 @@
 	aria-hidden="true"
 >
 	<div class="peek__clip">
-		<img class="peek__img" bind:this={img} src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+		<span class="peek__img" bind:this={img}>
+			<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+			<Blink pose="peek" />
+		</span>
 	</div>
 	{#each [0, 1, 2, 3] as i}
 		<span class="peek__line peek__line--{i}" bind:this={lines[i]}></span>
@@ -93,9 +97,14 @@
 		top: 3.5%;
 		display: block;
 		height: 100%;
-		width: auto;
-		user-select: none;
+		aspect-ratio: 640 / 465;
 		will-change: transform;
+	}
+	.peek__img img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		user-select: none;
 	}
 
 	/* Garis kejut di kiri dan kanan kepala. */
