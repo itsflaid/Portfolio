@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Blink from '$lib/components/Blink.svelte';
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -56,7 +55,7 @@
 		}
 		const spread = () => els.forEach((el, i) => gsap.set(el, { ...pose(i), opacity: 1 }));
 
-		const peekImg = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek-body');
+		const peekImg = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek img');
 		const say = els[PEEK_CARD].querySelector<HTMLElement>('.hero__say');
 		const peekAngry = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek-angry');
 		const puffs = gsap.utils.toArray<HTMLElement>(els[PEEK_CARD].querySelectorAll('.hero__puff'));
@@ -351,10 +350,7 @@
 					{#if card.tag}<span class="hero__tag">{card.tag}</span>{/if}
 					{#if i === PEEK_CARD}
 						<span class="hero__peek">
-							<span class="hero__peek-body">
-								<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
-								<Blink pose="peek" />
-							</span>
+							<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
 							<img class="hero__peek-angry" src="/maskot/peek-angry.webp" alt="" width="720" height="647" draggable="false" />
 							<span class="hero__say"></span>
 							{#each { length: PUFFS } as _}<span class="hero__puff"></span>{/each}
@@ -441,10 +437,6 @@
 		z-index: -1;
 		width: 46%;
 		pointer-events: none;
-	}
-	.hero__peek-body {
-		position: relative;
-		display: block;
 	}
 	.hero__peek img {
 		display: block;
