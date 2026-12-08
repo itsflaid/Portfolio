@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { canUseAlphaVideo } from '$lib/alphaVideo';
 	import { gsap } from 'gsap';
 	import Blink from '$lib/components/Blink.svelte';
 
@@ -11,8 +10,6 @@
 	let img: HTMLElement;
 	let lines: HTMLElement[] = $state([]);
 	let loop: gsap.core.Timeline | undefined;
-	let useVideo = $state(false);
-	let playing = $state(false);
 
 	export function hide() {
 		loop?.kill();
@@ -22,7 +19,6 @@
 	}
 
 	onMount(() => {
-		useVideo = canUseAlphaVideo();
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
 		// skewX memiringkan badan dengan telapak tetap menempel di tepi panel;
@@ -71,20 +67,8 @@
 >
 	<div class="peek__clip">
 		<span class="peek__img" bind:this={img}>
-			<img class:is-hidden={playing} src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
-			{#if !playing}<Blink pose="peek" />{/if}
-			{#if useVideo}
-				<video
-					class="peek__video"
-					class:is-on={playing}
-					src="/maskot/peek.webm"
-					autoplay
-					muted
-					loop
-					playsinline
-					onplaying={() => (playing = true)}
-				></video>
-			{/if}
+			<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+			<Blink pose="peek" />
 		</span>
 	</div>
 	{#each [0, 1, 2, 3] as i}
@@ -121,23 +105,6 @@
 		width: 100%;
 		height: 100%;
 		user-select: none;
-	}
-
-	.peek__img img.is-hidden {
-		visibility: hidden;
-	}
-	/* Kanvas video 648x470 dengan gambar 640x465 di tengah, 4px dari atas. */
-	.peek__video {
-		position: absolute;
-		left: -0.625%;
-		top: -0.86%;
-		width: 101.25%;
-		max-width: none;
-		height: 101.075%;
-		opacity: 0;
-	}
-	.peek__video.is-on {
-		opacity: 1;
 	}
 
 	/* Garis kejut di kiri dan kanan kepala. */
