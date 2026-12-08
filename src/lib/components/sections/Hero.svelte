@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { canUseAlphaVideo } from '$lib/alphaVideo';
 
+	let scareEl: HTMLElement | undefined;
+	let scareImg: HTMLElement | undefined;
+	// Dipindah ke body supaya position: fixed tidak ikut terpengaruh transform di dalam hero.
+	function portal(node: HTMLElement) {
+		document.body.appendChild(node);
+		return { destroy: () => node.remove() };
+	}
+
 	let useVideo = $state(false);
 	let playing = $state(false);
 	import { onMount } from 'svelte';
@@ -28,6 +36,8 @@
 	const PEEK_LINES = ['hai', 'kenapa?', 'jangan sentuh aku', 'aku jijik'];
 	const SWEAR = '$&#@%!*?^~)(';
 	const ANGRY_IDLE = 4;
+	// Lama maskot besar menutupi layar saat pertama kali marah.
+	const SCARE_S = 2;
 	const PUFFS = 6;
 	const swear = () => {
 		const part = () =>
@@ -69,6 +79,37 @@
 		let tremble: gsap.core.Tween | null = null;
 		let angry = false;
 		let lineNo = 0;
+		let scaring = false;
+		let scareTl: gsap.core.Timeline | null = null;
+
+		// Muncul mendadak tanpa aba-aba: layar langsung gelap dan maskot menghantam dari kecil ke besar.
+		function scare() {
+			const el = scareEl;
+			const img = scareImg;
+			if (!el || !img) return;
+			scaring = true;
+			scareTl?.kill();
+			gsap.set(el, { visibility: 'visible' });
+			const shudder = gsap.to(img, { x: 7, y: -4, duration: 0.045, yoyo: true, repeat: -1, ease: 'none' });
+			scareTl = gsap
+				.timeline({
+					onComplete: () => {
+						shudder.kill();
+						gsap.set(el, { visibility: 'hidden' });
+						gsap.set(img, { x: 0, y: 0 });
+						scaring = false;
+					}
+				})
+				.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.04, ease: 'none' }, 0)
+				.fromTo(
+					img,
+					{ scale: 0.3, rotation: -5, filter: 'brightness(3)' },
+					{ scale: 1, rotation: 0, filter: 'brightness(1)', duration: 0.14, ease: 'power4.out' },
+					0
+				)
+				.to(img, { scale: 1.07, duration: SCARE_S, ease: 'none' }, 0.14)
+				.to(el, { opacity: 0, duration: 0.3, ease: 'power1.in' }, SCARE_S - 0.3);
+		}
 
 		function burst() {
 			puffs.forEach((el, i) => {
@@ -253,7 +294,7 @@
 		}
 		// Disentuh: maskot dan kartu yang dipegangnya ikut bergerak, lalu menjawab. Terus dicolek, dia marah.
 		function touch() {
-			if (!peekImg || !say || !settled) return;
+			if (!peekImg || !say || !settled || scaring) return;
 			peekLoop?.pause();
 			tug?.kill();
 			tug = null;
@@ -261,7 +302,11 @@
 			angryTimer?.kill();
 
 			const n = lineNo++;
+			const scareNow = n >= PEEK_LINES.length && !angry && !reduceMotion;
 			if (n >= PEEK_LINES.length && !angry) setAngry(true);
+			if (scareNow) scare();
+			// Maskot kecil baru terlihat lagi setelah layar gelapnya hilang.
+			const lead = scareNow ? SCARE_S : 0;
 			say.textContent = n < PEEK_LINES.length ? PEEK_LINES[n] : swear();
 			gsap.set(say, { bottom: angry ? '104%' : '78%' });
 
@@ -289,12 +334,12 @@
 				lineNo = 0;
 				gsap.to(peekImg, { yPercent: 100, duration: 0.5, ease: 'power2.in', onComplete: startPeek });
 			};
-			sayTimer = gsap.delayedCall(2.4, () => {
+			sayTimer = gsap.delayedCall(2.4 + lead, () => {
 				gsap.to(say, { autoAlpha: 0, duration: 0.25 });
 				if (!angry) hideMascot();
 			});
 			if (angry) {
-				angryTimer = gsap.delayedCall(ANGRY_IDLE, () => {
+				angryTimer = gsap.delayedCall(ANGRY_IDLE + lead, () => {
 					setAngry(false);
 					gsap.delayedCall(0.8, hideMascot);
 				});
@@ -330,6 +375,7 @@
 			sayTimer?.kill();
 			angryTimer?.kill();
 			tremble?.kill();
+			scareTl?.kill();
 			peekImg?.removeEventListener('click', touch);
 			peekAngry?.removeEventListener('click', touch);
 			window.removeEventListener('resize', onResize);
@@ -338,6 +384,10 @@
 		};
 	});
 </script>
+
+<div class="scare" use:portal bind:this={scareEl} aria-hidden="true">
+	<img class="scare__img" bind:this={scareImg} src="/maskot/scare.webp" alt="" width="1100" height="1070" draggable="false" />
+</div>
 
 <div class="hero-frame" bind:this={frameEl}>
 	<section class="hero" id="top">
@@ -391,6 +441,23 @@
 </div>
 
 <style>
+	.scare {
+		position: fixed;
+		inset: 0;
+		z-index: 99995;
+		display: grid;
+		place-items: center;
+		background: rgba(2, 3, 8, 0.93);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.scare__img {
+		display: block;
+		width: min(96vw, 96svh * 1.028);
+		height: auto;
+		user-select: none;
+	}
 	.hero-frame {
 		position: relative;
 		height: 100vh;
