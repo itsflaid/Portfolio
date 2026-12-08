@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import Blink from '$lib/components/Blink.svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { goto } from '$app/navigation';
@@ -151,36 +152,112 @@
 			.to(el, { autoAlpha: 0, duration: 0.3 }, '+=2.8');
 	}
 
-	// Dicolek terus-terusan: maskot kaget kecil dan menegur, lalu tidur lagi dan gelembung perpisahan lanjut.
 	const POKE_LINES = ['diam', 'diam', 'jangan nyentuh2', 'diam'];
-	function pokeable(wrap: HTMLElement, img: HTMLElement, byeTl: gsap.core.Timeline) {
+	const WAKE_LINES = ['eh, masih di sini?', 'hoaam... belum pulang?', 'aku nggak tidur kok!'];
+	const DOZE_MS = 6000;
+	let dozing = $state(false);
+
+	// Sama seperti maskot 404: melek dan berkedip, tertidur kalau didiamkan, bangun kalau ada aktivitas.
+	function dozeCycle(
+		wrap: HTMLElement,
+		body: HTMLElement,
+		byeTl: gsap.core.Timeline,
+		zzz: gsap.core.Timeline
+	) {
 		const bubble = wrap.querySelector<HTMLElement>('.contact__bye--poke')!;
-		let n = 0;
+		const bye = wrap.querySelector<HTMLElement>('.contact__bye')!;
+		const bang = wrap.querySelector<HTMLElement>('.contact__bang')!;
+		const img = body.querySelector('img')!;
+		const zs = wrap.querySelectorAll('.contact__z');
+		let pokes = 0;
+		let wakes = 0;
+		let idle: ReturnType<typeof setTimeout> | undefined;
 		let resume: gsap.core.Tween | null = null;
 		let hide: gsap.core.Tween | null = null;
-		const onClick = () => {
+
+		// Selama belum kelihatan di layar jangan tidur dulu, supaya pengunjung sempat melihatnya melek.
+		const visible = () => {
+			const r = wrap.getBoundingClientRect();
+			return r.top < window.innerHeight && r.bottom > 0 && Number(getComputedStyle(wrap).opacity) > 0.9;
+		};
+
+		const say = (text: string) => {
 			byeTl.pause(0);
 			resume?.kill();
 			hide?.kill();
-			bubble.textContent = POKE_LINES[n++ % POKE_LINES.length];
-			gsap.fromTo(img, { yPercent: 0 }, { yPercent: -5, duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1 });
+			bubble.textContent = text;
 			gsap.fromTo(
 				bubble,
 				{ autoAlpha: 0, y: 8, scale: 0.8 },
 				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.25, ease: 'back.out(3)', overwrite: true }
 			);
-			hide = gsap.delayedCall(1.6, () => gsap.to(bubble, { autoAlpha: 0, duration: 0.25 }));
+			hide = gsap.delayedCall(2.2, () => gsap.to(bubble, { autoAlpha: 0, duration: 0.25 }));
 			resume = gsap.delayedCall(4, () => byeTl.play(0));
 		};
+
+		const startle = () => {
+			gsap.fromTo(body, { yPercent: 0 }, { yPercent: -5, duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1 });
+		};
+
+		const doze = () => {
+			if (!visible()) return arm();
+			dozing = true;
+			byeTl.pause(0);
+			resume?.kill();
+			hide?.kill();
+			gsap.to([bubble, bye], { autoAlpha: 0, duration: 0.25 });
+			gsap.to(img, { filter: 'brightness(0.9)', duration: 0.6 });
+			zzz.restart();
+		};
+
+		const wake = () => {
+			dozing = false;
+			zzz.pause(0);
+			gsap.set(zs, { opacity: 0 });
+			gsap.to(img, { filter: 'brightness(1)', duration: 0.3 });
+			startle();
+			gsap.fromTo(bang, { opacity: 1, y: 0 }, { opacity: 0, y: -10, duration: 0.35, delay: 0.7 });
+		};
+
+		function arm() {
+			clearTimeout(idle);
+			idle = setTimeout(doze, DOZE_MS);
+		}
+
+		const onActivity = (e: Event) => {
+			// Sentuhan pada maskot ditangani onClick; tanpa ini muncul dua kalimat berturut-turut.
+			if (e.target === img && (e.type === 'pointerdown' || e.type === 'touchstart')) return;
+			if (dozing) {
+				wake();
+				if (visible()) say(WAKE_LINES[wakes++ % WAKE_LINES.length]);
+			}
+			arm();
+		};
+
+		const onClick = () => {
+			if (dozing) wake();
+			else startle();
+			say(POKE_LINES[pokes++ % POKE_LINES.length]);
+			arm();
+		};
+
+		const events = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'];
+		events.forEach((n) => window.addEventListener(n, onActivity, { passive: true }));
 		img.addEventListener('click', onClick);
+		arm();
+
 		return () => {
+			clearTimeout(idle);
+			events.forEach((n) => window.removeEventListener(n, onActivity));
 			img.removeEventListener('click', onClick);
 			resume?.kill();
 			hide?.kill();
+			zzz.kill();
+			dozing = false;
 		};
 	}
 
-	// Napas pelan, kedutan sesekali seperti mimpi, dan huruf "z" yang naik dari kepala.
+	// Napas pelan dan kedutan sesekali; huruf "z" dikembalikan paused, diputar saat tertidur.
 	function sleepLife(wrap: HTMLElement, img: HTMLElement) {
 		gsap.set(img, { transformOrigin: '50% 100%' });
 		gsap.to(img, { scaleY: 1.03, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
@@ -193,7 +270,7 @@
 
 		const zs = gsap.utils.toArray<HTMLElement>(wrap.querySelectorAll('.contact__z'));
 		gsap.set(zs, { opacity: 0 });
-		gsap.timeline({ repeat: -1 }).fromTo(
+		return gsap.timeline({ paused: true, repeat: -1 }).fromTo(
 			zs,
 			{ opacity: 0, x: 0, y: 0, scale: 0.5 },
 			{
@@ -329,7 +406,7 @@
 				1.0
 			);
 
-			sleepLife(sleepEl, sleepImgEl);
+			const sleepElZzz = sleepLife(sleepEl, sleepImgEl);
 			const byeTl = byeLoop(byeEl);
 			const bye = ScrollTrigger.create({
 				trigger: contactEl,
@@ -338,7 +415,7 @@
 				onLeaveBack: () => byeTl.pause(0)
 			});
 
-			const offPoke = pokeable(sleepEl, sleepImgEl, byeTl);
+			const offPoke = dozeCycle(sleepEl, sleepImgEl, byeTl, sleepElZzz);
 
 			return () => {
 				offPoke();
@@ -416,7 +493,7 @@
 				0.8
 			);
 
-			sleepLife(mobileSleepEl, mobileSleepImgEl);
+			const mobileSleepElZzz = sleepLife(mobileSleepEl, mobileSleepImgEl);
 			const mobileByeTl = byeLoop(mobileByeEl);
 			const mobileBye = ScrollTrigger.create({
 				trigger: mobileEndingEl,
@@ -425,7 +502,7 @@
 				onLeaveBack: () => mobileByeTl.pause(0)
 			});
 
-			const offMobilePoke = pokeable(mobileSleepEl, mobileSleepImgEl, mobileByeTl);
+			const offMobilePoke = dozeCycle(mobileSleepEl, mobileSleepImgEl, mobileByeTl, mobileSleepElZzz);
 
 			return () => {
 				offMobilePoke();
@@ -578,15 +655,18 @@
 				</span>
 				<span class="contact__bye contact__bye--poke"></span>
 				<span class="contact__zzz"><span class="contact__z">z</span><span class="contact__z">z</span><span class="contact__z">z</span></span>
-				<img
+				<span class="contact__bang">!</span>
+				<span class="contact__sleep-body" bind:this={sleepImgEl}>
+					<img
 					class="contact__sleep-img"
-					bind:this={sleepImgEl}
 					src="/maskot/sleep.webp"
 					alt=""
 					width="960"
 					height="603"
 					draggable="false"
 				/>
+					<Blink pose="sleep" closed={dozing} />
+				</span>
 			</div>
 		</div>
 
@@ -619,15 +699,18 @@
 				</span>
 				<span class="contact__bye contact__bye--poke"></span>
 				<span class="contact__zzz"><span class="contact__z">z</span><span class="contact__z">z</span><span class="contact__z">z</span></span>
-				<img
+				<span class="contact__bang">!</span>
+				<span class="contact__sleep-body" bind:this={mobileSleepImgEl}>
+					<img
 					class="contact__sleep-img"
-					bind:this={mobileSleepImgEl}
 					src="/maskot/sleep.webp"
 					alt=""
 					width="960"
 					height="603"
 					draggable="false"
 				/>
+					<Blink pose="sleep" closed={dozing} />
+				</span>
 			</div>
 		</div>
 	</div>
@@ -1021,6 +1104,21 @@
 		width: var(--sleep-w);
 		opacity: 0;
 		pointer-events: none;
+	}
+	.contact__sleep-body {
+		position: relative;
+		display: block;
+	}
+	.contact__bang {
+		position: absolute;
+		left: 62%;
+		bottom: 92%;
+		font-family: var(--ff-body);
+		font-weight: 800;
+		font-size: clamp(1.8rem, 3.5vw, 3rem);
+		line-height: 1;
+		color: var(--fg-dark);
+		opacity: 0;
 	}
 	.contact__sleep-img {
 		pointer-events: auto;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Blink from '$lib/components/Blink.svelte';
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -341,7 +342,10 @@
 				</div>
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 				<div class="buddy" bind:this={buddyEl} onclick={() => react()} aria-hidden="true">
-					<img class="buddy__body" bind:this={buddyBodyEl} src="/maskot/sit.webp" alt="" width="480" height="775" draggable="false" />
+					<span class="buddy__pose" bind:this={buddyBodyEl}>
+						<img class="buddy__body" src="/maskot/sit.webp" alt="" width="480" height="775" draggable="false" />
+						<Blink pose="sit" />
+					</span>
 					<img class="buddy__ticks" bind:this={buddyTicksEl} src="/maskot/sit-ticks.webp" alt="" draggable="false" />
 				</div>
 				<div class="panel__grid">
@@ -597,6 +601,10 @@
 		z-index: 2;
 		width: clamp(4.8rem, 6.4vw, 6.8rem);
 		cursor: pointer;
+	}
+	.buddy__pose {
+		position: relative;
+		display: block;
 	}
 	.buddy__body {
 		display: block;
