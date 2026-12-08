@@ -5,6 +5,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { scrollToTarget } from '$lib/scroll';
+	import { bubbleLoop } from '$lib/bubbleLoop';
+
+	const SLEEP_LINES = ['udah abis dek', 'Balik sono'];
 
 	const dots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -17,6 +20,9 @@
 	let cursorEl: HTMLElement;
 	let subEl: HTMLElement;
 	let ctaEl: HTMLElement;
+	let sleepEl: HTMLElement;
+	let sleepImgEl: HTMLElement;
+	let byeEl: HTMLElement;
 
 	async function goFeatured(e: MouseEvent) {
 		e.preventDefault();
@@ -39,6 +45,9 @@
 			gsap.set([line1El, line2El], { y: '0%' });
 			gsap.set(cursorEl, { opacity: 1 });
 			gsap.set([subEl, ctaEl], { opacity: 1, y: 0 });
+			gsap.set(sleepEl, { opacity: 1 });
+			byeEl.textContent = SLEEP_LINES[0];
+			gsap.set(byeEl, { autoAlpha: 1 });
 			return;
 		}
 
@@ -59,13 +68,26 @@
 			}
 		});
 
+		// Napas pelan; gelembung bergantian hanya berjalan selagi konten penutup terlihat.
+		gsap.set(sleepImgEl, { transformOrigin: '50% 100%' });
+		const breath = gsap.to(sleepImgEl, { scaleY: 1.03, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+		const bye = bubbleLoop(byeEl, { lines: SLEEP_LINES });
+		const stopBye = () => {
+			bye.pause(0);
+			gsap.set(byeEl, { autoAlpha: 0 });
+		};
+
 		// Start konten harus setelah end tirai, supaya konten baru muncul saat tirai sudah menutup penuh.
 		const contentTl = gsap.timeline({
 			scrollTrigger: {
 				trigger: sectionEl,
 				start: 'top 25%',
 				end: 'bottom top',
-				toggleActions: 'play none none reverse'
+				toggleActions: 'play none none reverse',
+				onEnter: () => bye.restart(),
+				onEnterBack: () => bye.restart(),
+				onLeave: stopBye,
+				onLeaveBack: stopBye
 			}
 		});
 
@@ -76,13 +98,16 @@
 			.fromTo(line2El, { y: '105%' }, { y: '0%', duration: 0.6, ease: 'power3.out' }, 0.27)
 			.to(cursorEl, { opacity: 1, duration: 0.2 }, 0.65)
 			.fromTo(subEl, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }, 0.45)
-			.fromTo(ctaEl, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }, 0.55);
+			.fromTo(ctaEl, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }, 0.55)
+			.fromTo(sleepEl, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 0.6);
 
 		return () => {
 			curtainTween.scrollTrigger?.kill();
 			curtainTween.kill();
 			contentTl.scrollTrigger?.kill();
 			contentTl.kill();
+			bye.kill();
+			breath.kill();
 		};
 	});
 </script>
@@ -115,6 +140,19 @@
 				FEATURED PROJECTS →
 			</a>
 		</div>
+	</div>
+
+	<div class="close__sleep" bind:this={sleepEl} aria-hidden="true">
+		<span class="close__bye" bind:this={byeEl}></span>
+		<img
+			class="close__sleep-img"
+			bind:this={sleepImgEl}
+			src="/maskot/sleep.webp"
+			alt=""
+			width="960"
+			height="603"
+			draggable="false"
+		/>
 	</div>
 </footer>
 
@@ -207,6 +245,48 @@
 		pointer-events: none;
 		white-space: nowrap;
 		font-weight: 800;
+	}
+
+	.close__sleep {
+		position: absolute;
+		left: clamp(0.5rem, 4vw, 4rem);
+		--sleep-w: clamp(15rem, 27vw, 30rem);
+		bottom: calc(var(--sleep-w) * -0.05);
+		z-index: 2;
+		width: var(--sleep-w);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.close__sleep-img {
+		display: block;
+		width: 100%;
+		height: auto;
+		user-select: none;
+	}
+	.close__bye {
+		position: absolute;
+		left: 8%;
+		bottom: 92%;
+		padding: 0.5rem 0.9rem;
+		border-radius: 1rem;
+		background: var(--fg-dark);
+		color: var(--black);
+		font-family: var(--ff-body);
+		font-size: 0.9rem;
+		font-weight: 600;
+		white-space: nowrap;
+		opacity: 0;
+		visibility: hidden;
+	}
+	.close__bye::after {
+		content: '';
+		position: absolute;
+		left: 22%;
+		bottom: -4px;
+		width: 10px;
+		height: 10px;
+		background: inherit;
+		rotate: 45deg;
 	}
 
 	.close__content {
@@ -312,6 +392,14 @@
 			padding: clamp(4rem, 10vh, 6rem) 1.25rem 2rem;
 		}
 		.close__dots { display: none; }
+		.close__sleep {
+			--sleep-w: min(72vw, 18rem);
+			left: clamp(0.5rem, 4vw, 2rem);
+		}
+		.close__bye {
+			left: 4%;
+			bottom: 96%;
+		}
 		.close__cta-row {
 			flex-direction: column;
 			align-items: stretch;

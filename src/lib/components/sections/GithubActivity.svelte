@@ -5,6 +5,9 @@
 	import { renderScramble } from '$lib/scramble';
 	import { refreshWhenIdle } from '$lib/scroll';
 	import { SITE } from '$lib/data/site';
+	import { bubbleLoop } from '$lib/bubbleLoop';
+
+	const HANG_LINES = ['gg kan', 'Mutualan yuk', 'Kasih star ya'];
 
 	type Day = { count: number; date: string };
 	type Stats = {
@@ -56,6 +59,9 @@
 	let legendEl: HTMLElement;
 	let monthlyEl: HTMLElement;
 	let insightEl: HTMLElement;
+	let hangEl: HTMLElement;
+	let hangImgEl: HTMLElement;
+	let hangBubbleEl: HTMLElement;
 	let rightEl: HTMLElement;
 	let totalNumEl: HTMLElement;
 	let streakNumEl: HTMLElement;
@@ -125,6 +131,56 @@
 		monthlyEl.style.width = `${target}px`;
 		monthlyEl.style.maxWidth = '100%';
 	}
+
+	// Maskot menggantung dari tepi atas stage: berayun kiri-kanan, gelembung bergantian.
+	// Hanya berjalan selagi section terlihat; pakai IntersectionObserver supaya tidak menambah ScrollTrigger.
+	onMount(() => {
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			hangBubbleEl.textContent = HANG_LINES[0];
+			gsap.set([hangEl, hangBubbleEl], { autoAlpha: 1 });
+			return;
+		}
+
+		// Titik gantung = ujung atas tali (42.7% lebar gambar), supaya ayunan berporos di tali.
+		gsap.set(hangImgEl, { transformOrigin: '42.7% 0%' });
+		const sway = gsap.fromTo(
+			hangImgEl,
+			{ rotation: -4 },
+			{ rotation: 4, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1, paused: true }
+		);
+		const talk = bubbleLoop(hangBubbleEl, { lines: HANG_LINES });
+		let drop: gsap.core.Tween | null = null;
+
+		const show = () => {
+			drop?.kill();
+			drop = gsap.fromTo(
+				hangEl,
+				{ autoAlpha: 0, yPercent: -100 },
+				{ autoAlpha: 1, yPercent: 0, duration: 0.7, ease: 'back.out(1.6)' }
+			);
+			sway.play();
+			talk.restart();
+		};
+		const hide = () => {
+			drop?.kill();
+			sway.pause();
+			talk.pause(0);
+			gsap.set([hangEl, hangBubbleEl], { autoAlpha: 0 });
+		};
+
+		const io = new IntersectionObserver(
+			([entry]) => (entry.isIntersecting ? show() : hide()),
+			{ threshold: 0.4 }
+		);
+		io.observe(sectionEl);
+
+		return () => {
+			io.disconnect();
+			drop?.kill();
+			sway.kill();
+			talk.kill();
+		};
+	});
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -394,6 +450,18 @@
 				/>
 			</svg>
 		</span>
+		<div class="ghactivity__hang" bind:this={hangEl} aria-hidden="true">
+			<img
+				class="ghactivity__hang-img"
+				bind:this={hangImgEl}
+				src="/maskot/hang.webp"
+				alt=""
+				width="640"
+				height="960"
+				draggable="false"
+			/>
+			<span class="ghactivity__hang-bubble" bind:this={hangBubbleEl}></span>
+		</div>
 		<span class="ghactivity__dots" aria-hidden="true">
 			{#each dots as _}<i></i>{/each}
 		</span>
@@ -610,6 +678,50 @@
 	.ghactivity__dots i:nth-child(7) { animation-delay: 1.8s; }
 	.ghactivity__dots i:nth-child(8) { animation-delay: 2.1s; }
 	.ghactivity__dots i:nth-child(9) { animation-delay: 2.4s; }
+
+	.ghactivity__hang {
+		position: absolute;
+		top: -0.4rem;
+		--hang-w: clamp(5.5rem, 17vh, 10rem);
+		/* Ujung tali ada di 42.7% lebar gambar; geser supaya talinya yang tepat di tengah. */
+		left: calc(50% - var(--hang-w) * 0.427);
+		z-index: 2;
+		width: var(--hang-w);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.ghactivity__hang-img {
+		display: block;
+		width: 100%;
+		height: auto;
+		user-select: none;
+	}
+	.ghactivity__hang-bubble {
+		position: absolute;
+		left: 82%;
+		top: 30%;
+		padding: 0.5rem 0.9rem;
+		border-radius: 1rem;
+		background: var(--black);
+		color: var(--white);
+		font-family: var(--ff-body);
+		font-size: 0.9rem;
+		font-weight: 600;
+		white-space: nowrap;
+		opacity: 0;
+		visibility: hidden;
+	}
+	.ghactivity__hang-bubble::after {
+		content: '';
+		position: absolute;
+		left: -4px;
+		top: 0.9rem;
+		width: 10px;
+		height: 10px;
+		background: inherit;
+		rotate: 45deg;
+	}
 
 	.ghactivity__inner {
 		position: relative;
@@ -959,6 +1071,24 @@
 			top: auto;
 			height: auto;
 			padding-block: clamp(3rem, 10vh, 4.5rem);
+		}
+		.ghactivity__hang {
+			--hang-w: 6rem;
+			left: auto;
+			/* Geser dari tepi supaya tidak menimpa tombol menu Nav di pojok kanan atas. */
+			right: 4.5rem;
+		}
+		.ghactivity__hang-bubble {
+			left: auto;
+			right: 88%;
+			top: 0.4rem;
+			font-size: 0.8rem;
+			padding: 0.4rem 0.75rem;
+		}
+		.ghactivity__hang-bubble::after {
+			left: auto;
+			right: -4px;
+			top: 0.65rem;
 		}
 		.ghactivity__inner {
 			grid-template-columns: 1fr;
