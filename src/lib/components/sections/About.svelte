@@ -48,8 +48,12 @@
 	let buddyEl: HTMLElement;
 	let buddyBodyEl: HTMLElement;
 	let buddyTicksEl: HTMLElement;
+	let perchEl: HTMLElement;
+	let perchBodyEl: HTMLElement;
+	let perchTicksEl: HTMLElement;
 	// Diisi saat mount; dipanggil ketika tab album berganti atau maskot disentuh.
 	let react: () => void = () => {};
+	let perchReact: () => void = () => {};
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -82,6 +86,33 @@
 				hop();
 			};
 		}, buddyEl);
+
+		// Maskot yang duduk di atas kartu "Self-taught": napas, goyang pelan, tanda kejut, dan lompat kecil.
+		// Kartunya baru tampil di versi desktop bertahap, jadi gerakannya hanya hidup di sana.
+		const perch = gsap.context(() => {
+			if (!perchEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+			gsap.set(perchBodyEl, { transformOrigin: '50% 100%' });
+			gsap.timeline({ repeat: -1, yoyo: true, defaults: { ease: 'sine.inOut' } })
+				.to(perchBodyEl, { scaleY: 1.03, scaleX: 0.99, duration: 2.1 })
+				.to(perchBodyEl, { rotation: 1.6, duration: 2.6 }, 0);
+			gsap.set(perchTicksEl, { transformOrigin: '10% 90%', opacity: 0 });
+			const notice = () =>
+				gsap
+					.timeline()
+					.fromTo(perchTicksEl, { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1.15, duration: 0.18, ease: 'back.out(3)' })
+					.to(perchTicksEl, { scale: 1, duration: 0.15 })
+					.to(perchTicksEl, { opacity: 0, duration: 0.3 }, '+=0.9');
+			const hop = () =>
+				gsap
+					.timeline()
+					.to(perchEl, { y: -12, duration: 0.18, ease: 'power2.out' })
+					.to(perchEl, { y: 0, duration: 0.55, ease: 'bounce.out' });
+			gsap.timeline({ repeat: -1, delay: 1.5, repeatDelay: 4.5 }).add(notice).add(hop, '<0.1');
+			perchReact = () => {
+				notice();
+				hop();
+			};
+		}, perchEl);
 
 		const cardW = () => cards[0].offsetWidth;
 		const cardH = () => cards[0].offsetHeight;
@@ -283,6 +314,7 @@
 		return () => {
 			mm.revert();
 			buddy.revert();
+			perch.revert();
 		};
 	});
 </script>
@@ -327,6 +359,14 @@
 		</div>
 
 		<div class="note">
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div class="perch" bind:this={perchEl} onclick={() => perchReact()} aria-hidden="true">
+				<span class="perch__pose" bind:this={perchBodyEl}>
+					<img class="perch__body" src="/maskot/sit-note.webp" alt="" width="520" height="547" draggable="false" />
+					<Blink pose="sitNote" />
+				</span>
+				<img class="perch__ticks" bind:this={perchTicksEl} src="/maskot/sit-note-ticks.webp" alt="" width="52" height="55" draggable="false" />
+			</div>
 			<span class="bubble bubble--blue">Fadil</span>
 			<h3>Self-taught since 2024</h3>
 			<p>Still learning, mostly by shipping.</p>
@@ -795,6 +835,31 @@
 		.note .bubble {
 			top: -0.9rem;
 			right: -0.8rem;
+		}
+		.perch {
+			position: absolute;
+			left: 1.6rem;
+			bottom: calc(100% - 3px);
+			width: 7.6rem;
+			cursor: pointer;
+		}
+		.perch__pose {
+			position: relative;
+			display: block;
+		}
+		.perch__body {
+			display: block;
+			width: 100%;
+			height: auto;
+			user-select: none;
+		}
+		.perch__ticks {
+			position: absolute;
+			left: 75.15%;
+			top: 23.38%;
+			width: 10.08%;
+			height: auto;
+			pointer-events: none;
 		}
 		.note h3 {
 			margin: 0;
