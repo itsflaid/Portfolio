@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
+
+	// gsap dimuat dinamis di browser. Komponen ini ada di layout root, jadi ikut dirender di server
+	// (termasuk halaman 404); import statis membuat serverless Vercel gagal memuat gsap (ESM) -> 500.
+	type Gsap = typeof import('gsap').gsap;
+	type Timeline = ReturnType<Gsap['timeline']>;
+	let gsap: Gsap;
 
 	const IDLE_MS = 15_000;
 	// Abaikan peristiwa tepat setelah layar gelap muncul: scroll sisa dan layout bisa memicu event palsu.
@@ -16,15 +21,13 @@
 	let body: HTMLElement;
 	let zEls: HTMLElement[] = $state([]);
 
-	onMount(() => {
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
+	function start() {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let active = false;
 		let shownAt = 0;
 		let pointer = { x: -1, y: -1 };
 		let origin = { x: -1, y: -1 };
-		let life: gsap.core.Timeline | undefined;
+		let life: Timeline | undefined;
 
 		function show() {
 			if (active || document.visibilityState !== 'visible') {
@@ -108,6 +111,23 @@
 			clearTimeout(timer);
 			life?.kill();
 			events.forEach((n) => window.removeEventListener(n, onActivity));
+		};
+	}
+
+	onMount(() => {
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		let cancelled = false;
+		let dispose: (() => void) | undefined;
+		void import('gsap').then((mod) => {
+			if (cancelled) return;
+			gsap = mod.gsap;
+			dispose = start();
+		});
+
+		return () => {
+			cancelled = true;
+			dispose?.();
 		};
 	});
 </script>
