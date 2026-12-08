@@ -20,7 +20,16 @@
 	const mid = (cards.length - 1) / 2;
 	// Kartu yang jadi tempat maskot mengintip dari belakangnya.
 	const PEEK_CARD = 2;
-	const PEEK_LINES = ['hai, kenapa?', 'Hire dia dong'];
+	// Disentuh berurutan dan cepat: empat baris sopan-lalu-kesal, sesudahnya marah dengan teks acak.
+	const PEEK_LINES = ['hai', 'kenapa?', 'jangan sentuh aku', 'aku jijik'];
+	const SWEAR = '$&#@%!*?^~)(';
+	const ANGRY_IDLE = 4;
+	const PUFFS = 6;
+	const swear = () => {
+		const part = () =>
+			Array.from({ length: 2 + Math.floor(Math.random() * 3) }, () => SWEAR[Math.floor(Math.random() * SWEAR.length)]).join('');
+		return `${part()}-${part()}`;
+	};
 
 	let frameEl: HTMLElement;
 	let fanEl: HTMLElement;
@@ -48,8 +57,61 @@
 
 		const peekImg = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek img');
 		const say = els[PEEK_CARD].querySelector<HTMLElement>('.hero__say');
+		const peekAngry = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek-angry');
+		const puffs = gsap.utils.toArray<HTMLElement>(els[PEEK_CARD].querySelectorAll('.hero__puff'));
 		let sayTimer: gsap.core.Tween | null = null;
+		let angryTimer: gsap.core.Tween | null = null;
+		let tremble: gsap.core.Tween | null = null;
+		let angry = false;
 		let lineNo = 0;
+
+		function burst() {
+			puffs.forEach((el, i) => {
+				const a = (i / PUFFS) * Math.PI * 2 + gsap.utils.random(-0.3, 0.3);
+				gsap.fromTo(
+					el,
+					{ scale: 0.3, opacity: 1, x: 0, y: 0 },
+					{
+						scale: gsap.utils.random(1, 1.6),
+						opacity: 0,
+						x: Math.cos(a) * 55,
+						y: Math.sin(a) * 40 - 12,
+						duration: 0.6,
+						ease: 'power2.out'
+					}
+				);
+			});
+		}
+
+		// Tukar wajah normal dan marah di balik awan asap supaya pergantiannya tidak terlihat.
+		function setAngry(on: boolean) {
+			if (!peekImg || !peekAngry || !say) return;
+			angry = on;
+			burst();
+			gsap.set(peekImg, { opacity: on ? 0 : 1 });
+			gsap.set(peekAngry, { opacity: on ? 1 : 0 });
+			say.classList.toggle('is-angry', on);
+			tremble?.kill();
+			gsap.set(peekAngry, { x: 0 });
+			if (on) tremble = gsap.to(peekAngry, { x: 2, duration: 0.05, yoyo: true, repeat: -1, ease: 'none' });
+		}
+
+		function shakeCard(power: number) {
+			const card = els[PEEK_CARD];
+			const base = pose(PEEK_CARD);
+			gsap.killTweensOf(card);
+			gsap
+				.timeline()
+				.to(card, {
+					x: base.x + 3 * power,
+					rotation: base.rotation + 1.4 * power,
+					duration: 0.045,
+					repeat: 5 + power * 2,
+					yoyo: true,
+					ease: 'none'
+				})
+				.to(card, { x: base.x, y: base.y, rotation: base.rotation, duration: 0.3, ease: 'elastic.out(1,.5)' });
+		}
 		let intro: gsap.core.Timeline | null = null;
 		let peekLoop: gsap.core.Timeline | null = null;
 		let settled = reduceMotion;
@@ -73,6 +135,9 @@
 			peekLoop?.kill();
 			peekLoop = null;
 			sayTimer?.kill();
+			angryTimer?.kill();
+			if (angry) setAngry(false);
+			lineNo = 0;
 			if (say) gsap.set(say, { autoAlpha: 0 });
 			if (peekImg) gsap.set(peekImg, { yPercent: 100 });
 		}
@@ -181,34 +246,56 @@
 				gsap.to(peekImg, { yPercent: 100, scaleX: 1, scaleY: 1, duration: 0.5, ease: 'power2.in', onComplete: startPeek });
 			}
 		}
-		// Disentuh: maskot naik, melompat kecil, dan menjawab bergantian lalu kembali mengintip.
+		// Disentuh: maskot dan kartu yang dipegangnya ikut bergerak, lalu menjawab. Terus dicolek, dia marah.
 		function touch() {
 			if (!peekImg || !say || !settled) return;
 			peekLoop?.pause();
+			tug?.kill();
+			tug = null;
 			sayTimer?.kill();
-			say.textContent = PEEK_LINES[lineNo++ % PEEK_LINES.length];
-			if (!tug) {
-				gsap.killTweensOf(peekImg);
-				gsap.set(peekImg, { skewX: 0 });
-				gsap.to(peekImg, { yPercent: 0, duration: 0.2, ease: 'power2.out' });
+			angryTimer?.kill();
+
+			const n = lineNo++;
+			if (n >= PEEK_LINES.length && !angry) setAngry(true);
+			say.textContent = n < PEEK_LINES.length ? PEEK_LINES[n] : swear();
+			gsap.set(say, { bottom: angry ? '104%' : '78%' });
+
+			const body = angry ? peekAngry : peekImg;
+			gsap.killTweensOf(peekImg);
+			gsap.set(peekImg, { skewX: 0 });
+			gsap.to(peekImg, { yPercent: 0, duration: 0.2, ease: 'power2.out' });
+			if (body) {
 				gsap.fromTo(
-					peekImg,
+					body,
 					{ scaleY: 0.9, scaleX: 1.06 },
 					{ scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1,.35)' }
 				);
 			}
+			shakeCard(angry ? 3 : Math.min(n + 1, 2));
+
 			gsap.fromTo(
 				say,
 				{ autoAlpha: 0, y: 6, scale: 0.85 },
 				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(2.5)', overwrite: true }
 			);
+
+			const hideMascot = () => {
+				lineNo = 0;
+				gsap.to(peekImg, { yPercent: 100, duration: 0.5, ease: 'power2.in', onComplete: startPeek });
+			};
 			sayTimer = gsap.delayedCall(2.4, () => {
 				gsap.to(say, { autoAlpha: 0, duration: 0.25 });
-				if (tug) return;
-				gsap.to(peekImg, { yPercent: 100, duration: 0.5, ease: 'power2.in', onComplete: startPeek });
+				if (!angry) hideMascot();
 			});
+			if (angry) {
+				angryTimer = gsap.delayedCall(ANGRY_IDLE, () => {
+					setAngry(false);
+					gsap.delayedCall(0.8, hideMascot);
+				});
+			}
 		}
 		peekImg?.addEventListener('click', touch);
+		peekAngry?.addEventListener('click', touch);
 
 		const hovers = els.map((el, i) => {
 			const enter = i === PEEK_CARD ? tugOn : () => lift(i, 18);
@@ -235,7 +322,10 @@
 			tug?.kill();
 			peekLoop?.kill();
 			sayTimer?.kill();
+			angryTimer?.kill();
+			tremble?.kill();
 			peekImg?.removeEventListener('click', touch);
+			peekAngry?.removeEventListener('click', touch);
 			window.removeEventListener('resize', onResize);
 			hovers.forEach((off) => off());
 			ctx.revert();
@@ -261,7 +351,9 @@
 					{#if i === PEEK_CARD}
 						<span class="hero__peek">
 							<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+							<img class="hero__peek-angry" src="/maskot/peek-angry.webp" alt="" width="720" height="647" draggable="false" />
 							<span class="hero__say"></span>
+							{#each { length: PUFFS } as _}<span class="hero__puff"></span>{/each}
 						</span>
 					{/if}
 				</div>
@@ -353,6 +445,34 @@
 		pointer-events: auto;
 		cursor: pointer;
 		user-select: none;
+	}
+	/* Wajah marah menimpa wajah normal; telapaknya sejajar dengan tepi kartu dan lebarnya lebih besar karena ada api. */
+	.hero__peek .hero__peek-angry {
+		position: absolute;
+		left: -12%;
+		bottom: 0;
+		width: 124%;
+		height: auto;
+		opacity: 0;
+		pointer-events: auto;
+		cursor: pointer;
+	}
+	.hero__puff {
+		position: absolute;
+		left: 50%;
+		top: 40%;
+		width: 22px;
+		height: 22px;
+		margin: -11px 0 0 -11px;
+		border-radius: 50%;
+		background: var(--white);
+		border: 2px solid var(--black);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.hero__say:global(.is-angry) {
+		background: #1d3dff;
+		color: #fff;
 	}
 	.hero__say {
 		position: absolute;
