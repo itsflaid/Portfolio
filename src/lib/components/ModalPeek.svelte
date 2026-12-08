@@ -7,25 +7,55 @@
 	let { panelHeight = 'min(85vh, 33rem)' }: { panelHeight?: string } = $props();
 
 	let img: HTMLImageElement;
+	let lines: HTMLElement[] = $state([]);
 	let loop: gsap.core.Timeline | undefined;
 
 	export function hide() {
 		loop?.kill();
+		gsap.killTweensOf([img, ...lines]);
 		gsap.to(img, { yPercent: 100, duration: 0.18, ease: 'power1.in' });
+		gsap.to(lines, { autoAlpha: 0, duration: 0.1 });
 	}
 
 	onMount(() => {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-		gsap.set(img, { yPercent: 100 });
-		// Naik pelan, bertahan 5 detik, turun, lalu 2 detik kemudian naik lagi.
+		// skewX memiringkan badan dengan telapak tetap menempel di tepi panel;
+		// rotasi akan mengangkat salah satu sisi bawah gambar dan membuka celah.
+		gsap.set(img, { yPercent: 100, transformOrigin: '50% 100%' });
+		gsap.set(lines, { autoAlpha: 0, transformOrigin: '50% 100%' });
+
+		const flick = gsap
+			.timeline()
+			.fromTo(
+				lines,
+				{ autoAlpha: 1, scale: 0.2 },
+				{ scale: 1, duration: 0.22, ease: 'back.out(3)', stagger: 0.05 }
+			)
+			.to(lines, { autoAlpha: 0, duration: 0.25, stagger: 0.05 }, '+=0.35');
+
+		const lookAround = gsap
+			.timeline()
+			.to(img, { skewX: -3, duration: 0.9, ease: 'sine.inOut' })
+			.to(img, { skewX: 3, duration: 1.3, ease: 'sine.inOut' }, '+=0.4')
+			.to(img, { skewX: 0, duration: 0.9, ease: 'sine.inOut' }, '+=0.4')
+			.to(img, { scaleY: 1.03, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1 });
+
+		// Naik pelan, bertahan sekitar 5 detik, turun, lalu 2 detik kemudian naik lagi.
 		loop = gsap
 			.timeline({ delay: 0.6, repeat: -1 })
-			.to(img, { yPercent: 0, duration: 1.5, ease: 'power2.out' })
-			.to(img, { yPercent: 100, duration: 0.7, ease: 'power2.in' }, '+=5')
+			.to(img, { yPercent: 0, duration: 1.3, ease: 'power3.out' })
+			.to(img, { scaleY: 0.93, scaleX: 1.04, duration: 0.12, ease: 'power2.out' })
+			.to(img, { scaleY: 1, scaleX: 1, duration: 0.8, ease: 'elastic.out(1,.3)' })
+			.add(flick, '<')
+			.add(lookAround, '-=0.5')
+			.to(img, { yPercent: 100, skewX: 0, duration: 0.7, ease: 'power2.in' }, '+=1')
 			.to({}, { duration: 2 });
 
-		return () => loop?.kill();
+		return () => {
+			loop?.kill();
+			flick.kill();
+		};
 	});
 </script>
 
@@ -34,11 +64,15 @@
 	style="--peek-h: clamp(0rem, calc((100svh - {panelHeight}) / 2 - 0.6rem), 7.4rem)"
 	aria-hidden="true"
 >
-	<img class="peek__img" bind:this={img} src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+	<div class="peek__clip">
+		<img class="peek__img" bind:this={img} src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+	</div>
+	{#each [0, 1, 2, 3] as i}
+		<span class="peek__line peek__line--{i}" bind:this={lines[i]}></span>
+	{/each}
 </div>
 
 <style>
-	/* Kontainer memotong gambar di garis tepi modal, jadi maskot terlihat muncul dari baliknya. */
 	.peek {
 		position: absolute;
 		left: 50%;
@@ -46,8 +80,12 @@
 		z-index: 2;
 		height: var(--peek-h);
 		translate: -50% 0;
-		overflow: hidden;
 		pointer-events: none;
+	}
+	/* Pemotong ada di sini, bukan di .peek, supaya garis efek boleh keluar dari lebar gambar. */
+	.peek__clip {
+		height: 100%;
+		overflow: hidden;
 	}
 	.peek__img {
 		position: relative;
@@ -59,4 +97,19 @@
 		user-select: none;
 		will-change: transform;
 	}
+
+	/* Garis kejut di kiri dan kanan kepala. */
+	.peek__line {
+		position: absolute;
+		width: 3px;
+		height: 22%;
+		border-radius: 2px;
+		background: var(--white);
+		opacity: 0;
+		visibility: hidden;
+	}
+	.peek__line--0 { left: -4%; top: 18%; rotate: -55deg; }
+	.peek__line--1 { left: -9%; top: 42%; rotate: -80deg; }
+	.peek__line--2 { right: -4%; top: 18%; rotate: 55deg; }
+	.peek__line--3 { right: -9%; top: 42%; rotate: 80deg; }
 </style>

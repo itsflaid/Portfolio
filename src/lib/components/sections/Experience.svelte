@@ -505,6 +505,10 @@
 	}
 
 	@media (max-width: 700px) {
+		/* Section Skills berikutnya punya z-index sama dan menimpa maskot fixed yang ada di dalam stacking context ini. */
+		.xp {
+			z-index: 4;
+		}
 		.xp__mascot {
 			--xp-m: 5rem;
 			position: fixed;
