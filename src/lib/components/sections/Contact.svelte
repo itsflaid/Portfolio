@@ -84,6 +84,8 @@
 
 	let contactEl: HTMLElement;
 	let darkEl: HTMLElement;
+	let flyEl: HTMLElement;
+	let flyImgEl: HTMLElement;
 	let headingLine1El: HTMLElement;
 	let headingLine2El: HTMLElement;
 	let cursorEl: HTMLElement;
@@ -373,6 +375,30 @@
 			curtain.fromTo(darkEl, { width: '50%' }, { width: '100%', ease: 'none' }, 0);
 			curtain.to(lightContent, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 0.2);
 
+			// Maskot terbang: muncul begitu split mulai melebar, ikut terseret tepi kiri panel, lalu
+			// kabur ke kiri keluar layar tepat saat panel mentok 100% (tween lebar selesai di 0.5).
+			// Posisi akhirnya dihitung ulang tiap refresh karena bergantung pada lebar viewport.
+			const bob = gsap.to(flyImgEl, { y: -10, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+			curtain.fromTo(
+				flyEl,
+				{ autoAlpha: 0, scale: 0.35, rotation: -14, filter: 'blur(10px)' },
+				{ autoAlpha: 1, scale: 1, rotation: 0, filter: 'blur(0px)', duration: 0.16, ease: 'back.out(1.8)' },
+				0.02
+			);
+			curtain.fromTo(
+				flyEl,
+				{ x: 0, y: 0, skewX: 0 },
+				{
+					x: () => -(flyEl.offsetLeft + flyEl.offsetWidth + 80),
+					y: () => -window.innerHeight * 0.06,
+					skewX: -10,
+					duration: 0.36,
+					ease: 'power3.in',
+					immediateRender: false
+				},
+				0.5
+			);
+
 			const revealOut = [...darkContent, headingLine1El, headingLine2El];
 			curtain.to(revealOut, { opacity: 0, y: -16, duration: 0.35, ease: 'power2.in' }, 0.4);
 			curtain.fromTo(
@@ -420,6 +446,7 @@
 
 			return () => {
 				offPoke();
+				bob.kill();
 				bye.kill();
 				byeTl.kill();
 				tl.scrollTrigger?.kill();
@@ -647,6 +674,22 @@
 				<button class="contact__ending-back" bind:this={endingBackEl} onclick={handleBackToTop}>
 					BACK TO TOP ↑
 				</button>
+			</div>
+
+			<div class="contact__fly" bind:this={flyEl} aria-hidden="true">
+				<video
+					bind:this={flyImgEl}
+					src="/maskot/fly.webm"
+					poster="/maskot/fly.webp"
+					width="640"
+					height="428"
+					autoplay
+					loop
+					muted
+					playsinline
+					preload="auto"
+					tabindex="-1"
+				></video>
 			</div>
 
 			<div class="contact__sleep" bind:this={sleepEl} aria-hidden="true">
@@ -1096,6 +1139,24 @@
 		transform: translateY(-2px);
 	}
 
+	.contact__fly {
+		position: absolute;
+		left: clamp(1rem, 3vw, 3rem);
+		bottom: clamp(2rem, 9vh, 6rem);
+		z-index: 2;
+		width: clamp(8rem, 13vw, 14rem);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		will-change: transform, opacity, filter;
+	}
+	.contact__fly video {
+		display: block;
+		width: 100%;
+		height: auto;
+		user-select: none;
+	}
+
 	.contact__sleep {
 		position: absolute;
 		left: clamp(0.5rem, 4vw, 4rem);
@@ -1332,6 +1393,9 @@
 		}
 		.contact__ending,
 		.contact__sleep {
+			display: none;
+		}
+		.contact__fly {
 			display: none;
 		}
 		.contact__sleep-mobile {
