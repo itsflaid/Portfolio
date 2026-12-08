@@ -211,7 +211,8 @@
 			gsap.to(eyes, { scaleY: 0.08, x: 0, y: 0, duration: 0.4 });
 			lookRot(reduce ? 0 : 6);
 			lookX(0);
-			gsap.to(img, { filter: 'brightness(0.9)', duration: 0.6 });
+			// Mulai dari brightness(1) eksplisit; dari 'none' GSAP menghitung awalnya 0 sehingga maskot hitam sesaat.
+			gsap.fromTo(img, { filter: 'brightness(1)' }, { filter: 'brightness(0.9)', duration: 0.6 });
 			zs.forEach((z, i) => {
 				gsap.to(z, { opacity: 1, duration: 0.4, delay: i * 0.2 });
 				if (!reduce) {

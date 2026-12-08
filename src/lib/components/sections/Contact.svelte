@@ -206,7 +206,8 @@
 			resume?.kill();
 			hide?.kill();
 			gsap.to([bubble, bye], { autoAlpha: 0, duration: 0.25 });
-			gsap.to(img, { filter: 'brightness(0.9)', duration: 0.6 });
+			// Mulai dari brightness(1) eksplisit; dari 'none' GSAP menghitung awalnya 0 sehingga maskot hitam sesaat.
+			gsap.fromTo(img, { filter: 'brightness(1)' }, { filter: 'brightness(0.9)', duration: 0.6 });
 			zzz.restart();
 		};
 
