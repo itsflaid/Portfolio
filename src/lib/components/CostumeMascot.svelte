@@ -53,6 +53,17 @@
 			.to(hop, { scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1,.35)' });
 	}
 
+	let leanTo: (v: number) => void = () => {};
+	let bobTo: (v: number) => void = () => {};
+
+	// Dipanggil saat scroll menggerakkan maskot: miring ke arah jalan dan memantul seperti melangkah.
+	// velocity dalam px/s, dir = arah gerak horizontal (+1 kanan, -1 kiri), progress 0..1 pada segmen.
+	export function travel(velocity: number, dir: number, progress: number) {
+		const amp = Math.min(Math.abs(velocity) / 700, 1);
+		leanTo(Math.sign(velocity) * dir * amp * 7);
+		bobTo(-Math.abs(Math.sin(progress * Math.PI * 10)) * 14 * amp);
+	}
+
 	export function enter() {
 		gsap.killTweensOf(root);
 		if (reduce) {
@@ -75,6 +86,8 @@
 	onMount(() => {
 		reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		gsap.set([hop, drift], { transformOrigin: '50% 100%' });
+		leanTo = gsap.quickTo(hop, 'rotation', { duration: 0.4, ease: 'power2.out' });
+		bobTo = gsap.quickTo(hop, 'y', { duration: 0.15, ease: 'power1.out' });
 		if (!reduce) {
 			gsap.to(drift, {
 				y: -6,

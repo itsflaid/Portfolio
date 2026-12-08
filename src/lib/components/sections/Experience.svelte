@@ -18,7 +18,7 @@
 	let spineEl: HTMLElement;
 	let timelineEl: HTMLElement;
 	let mascotEl: HTMLElement;
-	let mascot: { set: (i: number) => void; swap: (i: number) => void; enter: () => void; leave: () => void };
+	let mascot: { set: (i: number) => void; swap: (i: number) => void; enter: () => void; travel: (v: number, dir: number, p: number) => void; leave: () => void };
 	let headingEl: HTMLHeadingElement;
 	let entryEls: HTMLElement[] = [];
 	let tickEls: HTMLElement[] = [];
@@ -186,6 +186,8 @@
 				onLeaveBack: () => mascot.leave()
 			});
 
+			const dir = (i: number) => Math.sign(spot(i + 1).x - spot(i).x);
+
 			entries.slice(0, -1).forEach((_, i) => {
 				const first = i === 0;
 				// Jeda 40px di tiap sisi supaya maskot sempat diam sebelum berangkat lagi.
@@ -196,8 +198,11 @@
 							start: 'center center-=40',
 							endTrigger: entryEls[i + 1],
 							end: 'center center+=40',
-							scrub: true,
+							// Angka scrub membuat maskot menyusul scroll dengan sedikit tertinggal, bukan menempel kaku.
+							scrub: 0.9,
 							invalidateOnRefresh: true,
+							onUpdate: (self) => mascot.travel(self.getVelocity(), dir(i), self.progress),
+							onScrubComplete: () => mascot.travel(0, 0, 0),
 							onLeave: () => mascot.swap(i + 1),
 							onEnterBack: () => mascot.swap(i)
 						}

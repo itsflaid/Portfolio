@@ -151,6 +151,35 @@
 			.to(el, { autoAlpha: 0, duration: 0.3 }, '+=2.8');
 	}
 
+	// Dicolek terus-terusan: maskot kaget kecil dan menegur, lalu tidur lagi dan gelembung perpisahan lanjut.
+	const POKE_LINES = ['diam', 'diam', 'jangan nyentuh2', 'diam'];
+	function pokeable(wrap: HTMLElement, img: HTMLElement, byeTl: gsap.core.Timeline) {
+		const bubble = wrap.querySelector<HTMLElement>('.contact__bye--poke')!;
+		let n = 0;
+		let resume: gsap.core.Tween | null = null;
+		let hide: gsap.core.Tween | null = null;
+		const onClick = () => {
+			byeTl.pause(0);
+			resume?.kill();
+			hide?.kill();
+			bubble.textContent = POKE_LINES[n++ % POKE_LINES.length];
+			gsap.fromTo(img, { yPercent: 0 }, { yPercent: -5, duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1 });
+			gsap.fromTo(
+				bubble,
+				{ autoAlpha: 0, y: 8, scale: 0.8 },
+				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.25, ease: 'back.out(3)', overwrite: true }
+			);
+			hide = gsap.delayedCall(1.6, () => gsap.to(bubble, { autoAlpha: 0, duration: 0.25 }));
+			resume = gsap.delayedCall(4, () => byeTl.play(0));
+		};
+		img.addEventListener('click', onClick);
+		return () => {
+			img.removeEventListener('click', onClick);
+			resume?.kill();
+			hide?.kill();
+		};
+	}
+
 	// Napas pelan, kedutan sesekali seperti mimpi, dan huruf "z" yang naik dari kepala.
 	function sleepLife(wrap: HTMLElement, img: HTMLElement) {
 		gsap.set(img, { transformOrigin: '50% 100%' });
@@ -309,7 +338,10 @@
 				onLeaveBack: () => byeTl.pause(0)
 			});
 
+			const offPoke = pokeable(sleepEl, sleepImgEl, byeTl);
+
 			return () => {
+				offPoke();
 				bye.kill();
 				byeTl.kill();
 				tl.scrollTrigger?.kill();
@@ -393,7 +425,10 @@
 				onLeaveBack: () => mobileByeTl.pause(0)
 			});
 
+			const offMobilePoke = pokeable(mobileSleepEl, mobileSleepImgEl, mobileByeTl);
+
 			return () => {
+				offMobilePoke();
 				mobileBye.kill();
 				mobileByeTl.kill();
 				darkTl.scrollTrigger?.kill();
@@ -541,6 +576,7 @@
 					<span class="contact__bye-dots"><span></span><span></span><span></span></span>
 					<span class="contact__bye-text">bye bye</span>
 				</span>
+				<span class="contact__bye contact__bye--poke"></span>
 				<span class="contact__zzz"><span class="contact__z">z</span><span class="contact__z">z</span><span class="contact__z">z</span></span>
 				<img
 					class="contact__sleep-img"
@@ -581,6 +617,7 @@
 					<span class="contact__bye-dots"><span></span><span></span><span></span></span>
 					<span class="contact__bye-text">bye bye</span>
 				</span>
+				<span class="contact__bye contact__bye--poke"></span>
 				<span class="contact__zzz"><span class="contact__z">z</span><span class="contact__z">z</span><span class="contact__z">z</span></span>
 				<img
 					class="contact__sleep-img"
@@ -986,6 +1023,8 @@
 		pointer-events: none;
 	}
 	.contact__sleep-img {
+		pointer-events: auto;
+		cursor: pointer;
 		display: block;
 		width: 100%;
 		height: auto;

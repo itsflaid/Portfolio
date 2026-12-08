@@ -20,6 +20,7 @@
 	const mid = (cards.length - 1) / 2;
 	// Kartu yang jadi tempat maskot mengintip dari belakangnya.
 	const PEEK_CARD = 2;
+	const PEEK_LINES = ['hai, kenapa?', 'Hire dia dong'];
 
 	let frameEl: HTMLElement;
 	let fanEl: HTMLElement;
@@ -46,6 +47,9 @@
 		const spread = () => els.forEach((el, i) => gsap.set(el, { ...pose(i), opacity: 1 }));
 
 		const peekImg = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek img');
+		const say = els[PEEK_CARD].querySelector<HTMLElement>('.hero__say');
+		let sayTimer: gsap.core.Tween | null = null;
+		let lineNo = 0;
 		let intro: gsap.core.Timeline | null = null;
 		let peekLoop: gsap.core.Timeline | null = null;
 		let settled = reduceMotion;
@@ -68,6 +72,8 @@
 		function stopPeek() {
 			peekLoop?.kill();
 			peekLoop = null;
+			sayTimer?.kill();
+			if (say) gsap.set(say, { autoAlpha: 0 });
 			if (peekImg) gsap.set(peekImg, { yPercent: 100 });
 		}
 
@@ -164,6 +170,8 @@
 				.to(peekImg, { scaleY: 1, scaleX: 1, duration: 0.4, ease: 'elastic.out(1,.3)' }, '<');
 		}
 		function tugOff() {
+			sayTimer?.kill();
+			if (say) gsap.to(say, { autoAlpha: 0, duration: 0.15, overwrite: true });
 			if (!tug) return;
 			tug.kill();
 			tug = null;
@@ -173,6 +181,35 @@
 				gsap.to(peekImg, { yPercent: 100, scaleX: 1, scaleY: 1, duration: 0.5, ease: 'power2.in', onComplete: startPeek });
 			}
 		}
+		// Disentuh: maskot naik, melompat kecil, dan menjawab bergantian lalu kembali mengintip.
+		function touch() {
+			if (!peekImg || !say || !settled) return;
+			peekLoop?.pause();
+			sayTimer?.kill();
+			say.textContent = PEEK_LINES[lineNo++ % PEEK_LINES.length];
+			if (!tug) {
+				gsap.killTweensOf(peekImg);
+				gsap.set(peekImg, { skewX: 0 });
+				gsap.to(peekImg, { yPercent: 0, duration: 0.2, ease: 'power2.out' });
+				gsap.fromTo(
+					peekImg,
+					{ scaleY: 0.9, scaleX: 1.06 },
+					{ scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1,.35)' }
+				);
+			}
+			gsap.fromTo(
+				say,
+				{ autoAlpha: 0, y: 6, scale: 0.85 },
+				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(2.5)', overwrite: true }
+			);
+			sayTimer = gsap.delayedCall(2.4, () => {
+				gsap.to(say, { autoAlpha: 0, duration: 0.25 });
+				if (tug) return;
+				gsap.to(peekImg, { yPercent: 100, duration: 0.5, ease: 'power2.in', onComplete: startPeek });
+			});
+		}
+		peekImg?.addEventListener('click', touch);
+
 		const hovers = els.map((el, i) => {
 			const enter = i === PEEK_CARD ? tugOn : () => lift(i, 18);
 			const leave = i === PEEK_CARD ? tugOff : () => lift(i, 0);
@@ -197,6 +234,8 @@
 		return () => {
 			tug?.kill();
 			peekLoop?.kill();
+			sayTimer?.kill();
+			peekImg?.removeEventListener('click', touch);
 			window.removeEventListener('resize', onResize);
 			hovers.forEach((off) => off());
 			ctx.revert();
@@ -222,6 +261,7 @@
 					{#if i === PEEK_CARD}
 						<span class="hero__peek">
 							<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+							<span class="hero__say"></span>
 						</span>
 					{/if}
 				</div>
@@ -310,7 +350,35 @@
 		display: block;
 		width: 100%;
 		height: auto;
+		pointer-events: auto;
+		cursor: pointer;
 		user-select: none;
+	}
+	.hero__say {
+		position: absolute;
+		left: 62%;
+		bottom: 78%;
+		padding: 0.4rem 0.75rem;
+		border-radius: 0.9rem;
+		background: var(--black);
+		color: var(--fg-dark);
+		font-family: var(--ff-body);
+		font-size: 0.82rem;
+		font-weight: 600;
+		white-space: nowrap;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.hero__say::after {
+		content: '';
+		position: absolute;
+		left: 14%;
+		bottom: -4px;
+		width: 9px;
+		height: 9px;
+		background: inherit;
+		rotate: 45deg;
 	}
 	.hero__tag {
 		position: absolute;
