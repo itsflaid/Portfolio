@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Blink from '$lib/components/Blink.svelte';
 
 	let {
 		text = 'scroll kebawah dek',
@@ -155,15 +156,17 @@
 		<span class="hint__say" bind:this={bubble}>{text}</span>
 		<div class="hint__hop" bind:this={hop}>
 			<div class="hint__body" bind:this={body}>
-				<img
+				<div class="hint__pose" bind:this={img}>
+					<img
 					class="hint__img"
-					bind:this={img}
 					src="/maskot/point-down.webp"
 					alt=""
 					width="560"
 					height="840"
 					draggable="false"
 				/>
+					<Blink pose="pointDown" />
+				</div>
 			</div>
 		</div>
 	</div>
@@ -194,6 +197,10 @@
 	.hint__root {
 		opacity: 0;
 		visibility: hidden;
+	}
+	.hint__pose {
+		position: relative;
+		height: 100%;
 	}
 	.hint__img {
 		display: block;
