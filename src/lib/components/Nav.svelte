@@ -169,6 +169,13 @@
 		font-size: 0.95rem;
 		color: #ffffff;
 		mix-blend-mode: difference;
+		/* Area kosong Nav tembus klik, supaya maskot di bawahnya bisa dicolek; hanya logo, link, dan burger yang aktif. */
+		pointer-events: none;
+	}
+	.nav__brand,
+	.nav__links a,
+	.nav__burger {
+		pointer-events: auto;
 	}
 	.nav__brand {
 		display: flex;
