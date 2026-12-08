@@ -44,6 +44,11 @@
 	let sectionEl: HTMLElement;
 	let stageEl: HTMLElement;
 	let deckEl: HTMLElement;
+	let buddyEl: HTMLElement;
+	let buddyBodyEl: HTMLElement;
+	let buddyTicksEl: HTMLElement;
+	// Diisi saat mount; dipanggil ketika tab album berganti atau maskot disentuh.
+	let react: () => void = () => {};
 
 	onMount(() => {
 		gsap.registerPlugin(ScrollTrigger);
@@ -51,6 +56,31 @@
 		const cards = q('.card') as HTMLElement[];
 		const words = q('.word');
 		const mm = gsap.matchMedia();
+
+		// Maskot yang bersandar di panel: napas pelan, tanda kejut berkedip, dan melompat kecil sesekali.
+		const buddy = gsap.context(() => {
+			if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+			gsap.set(buddyBodyEl, { transformOrigin: '50% 100%' });
+			gsap.to(buddyBodyEl, { scaleY: 1.025, duration: 2.3, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+			gsap.set(buddyTicksEl, { transformOrigin: '90% 90%' });
+			const notice = () =>
+				gsap
+					.timeline()
+					.fromTo(buddyTicksEl, { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1.15, duration: 0.18, ease: 'back.out(3)' })
+					.to(buddyTicksEl, { scale: 1, duration: 0.15 })
+					.to(buddyTicksEl, { opacity: 0, duration: 0.3 }, '+=0.9');
+			const hop = () =>
+				gsap
+					.timeline()
+					.to(buddyEl, { y: -9, duration: 0.16, ease: 'power2.out' })
+					.to(buddyEl, { y: 0, duration: 0.5, ease: 'bounce.out' });
+			gsap.set(buddyTicksEl, { opacity: 0 });
+			gsap.timeline({ repeat: -1, delay: 2, repeatDelay: 5 }).add(notice).add(hop, '<0.1');
+			react = () => {
+				notice();
+				hop();
+			};
+		}, buddyEl);
 
 		const cardW = () => cards[0].offsetWidth;
 		const cardH = () => cards[0].offsetHeight;
@@ -147,6 +177,12 @@
 					// Begitu kartu menempati slot, diganti grid asli yang bisa pindah tab.
 					.fromTo(q('.panel__grid'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01, immediateRender: true }, 6.58)
 					.fromTo(deckEl, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.01 }, 6.59)
+					.fromTo(
+						buddyEl,
+						{ autoAlpha: 0, scale: 0.6 },
+						{ autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.7)', immediateRender: true },
+						6.4
+					)
 					.to({}, { duration: 0.8 }, 6.6);
 
 				return () => {
@@ -216,7 +252,10 @@
 
 		tick().then(() => ScrollTrigger.refresh());
 
-		return () => mm.revert();
+		return () => {
+			mm.revert();
+			buddy.revert();
+		};
 	});
 </script>
 
@@ -286,7 +325,10 @@
 				<div class="tabs panel__chrome">
 					<AnimateSharedLayout>
 						{#each albums as item}
-							<button type="button" aria-pressed={album === item.id} onclick={() => (album = item.id)}>
+							<button type="button" aria-pressed={album === item.id} onclick={() => {
+								album = item.id;
+								react();
+							}}>
 								{#if album === item.id}
 									<Motion let:motion layoutId="tab-pill">
 										<span class="pill" use:motion></span>
@@ -296,6 +338,11 @@
 							</button>
 						{/each}
 					</AnimateSharedLayout>
+				</div>
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+				<div class="buddy" bind:this={buddyEl} onclick={() => react()} aria-hidden="true">
+					<img class="buddy__body" bind:this={buddyBodyEl} src="/maskot/sit.webp" alt="" width="480" height="775" draggable="false" />
+					<img class="buddy__ticks" bind:this={buddyTicksEl} src="/maskot/sit-ticks.webp" alt="" draggable="false" />
 				</div>
 				<div class="panel__grid">
 					{#each numbers as n}
@@ -542,6 +589,29 @@
 		justify-self: center;
 		padding: 0.75rem;
 	}
+	/* Duduk di sebelah kiri panel dengan punggung menempel di tepinya. */
+	.buddy {
+		position: absolute;
+		right: calc(100% - 3px);
+		bottom: 1rem;
+		z-index: 2;
+		width: clamp(4.8rem, 6.4vw, 6.8rem);
+		cursor: pointer;
+	}
+	.buddy__body {
+		display: block;
+		width: 100%;
+		height: auto;
+		user-select: none;
+	}
+	.buddy__ticks {
+		position: absolute;
+		left: 7.76%;
+		top: 22.24%;
+		width: 13.65%;
+		height: auto;
+		pointer-events: none;
+	}
 	.panel__bg {
 		position: absolute;
 		inset: 0;
@@ -607,6 +677,19 @@
 	}
 	.slot img.is-on {
 		opacity: 1;
+	}
+
+	@media (max-width: 860px) {
+		/* Tidak ada ruang di sisi panel, jadi duduk di atas tepi kirinya. */
+		.panel {
+			margin-top: 4.5rem;
+		}
+		.buddy {
+			right: auto;
+			left: 1.25rem;
+			bottom: calc(100% - 2px);
+			width: 4.4rem;
+		}
 	}
 
 	@media (min-width: 861px) {
@@ -695,7 +778,8 @@
 		}
 		.final__copy,
 		.panel__chrome,
-		.panel__grid {
+		.panel__grid,
+		.buddy {
 			visibility: hidden;
 		}
 	}

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 
-	const IDLE_MS = 10_000;
+	const IDLE_MS = 15_000;
 	// Abaikan peristiwa tepat setelah layar gelap muncul: scroll sisa dan layout bisa memicu event palsu.
 	const GRACE_MS = 600;
 	// Posisi huruf Z dalam persen dari kanvas gambar, dari yang terbesar ke yang terkecil.
