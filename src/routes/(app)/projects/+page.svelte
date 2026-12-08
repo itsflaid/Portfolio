@@ -6,6 +6,7 @@
   import Nav from "$lib/components/Nav.svelte";
   import ProjectCard from "$lib/components/ProjectCard.svelte";
   import ArchiveClose from "$lib/components/sections/ArchiveClose.svelte";
+  import ScrollHint from "$lib/components/ScrollHint.svelte";
   import CaseStudyModal from "$lib/components/modals/CaseStudyModal.svelte";
   import TechModal from "$lib/components/modals/TechModal.svelte";
   import PreviewLightbox from "$lib/components/modals/PreviewLightbox.svelte";
@@ -225,6 +226,7 @@
 <Nav />
 
 <main class="archive" bind:this={pageEl}>
+  <ScrollHint />
   <header class="archive__intro">
     <h1>Projects<span class="cursor" aria-hidden="true">_</span></h1>
     <nav aria-label="Project groups">
