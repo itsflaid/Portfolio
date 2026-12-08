@@ -18,6 +18,8 @@
 		{ src: '/hero/fadil.webp', tag: '@itsflaid' }
 	];
 	const mid = (cards.length - 1) / 2;
+	// Kartu yang jadi tempat maskot mengintip dari belakangnya.
+	const PEEK_CARD = 2;
 
 	let frameEl: HTMLElement;
 	let fanEl: HTMLElement;
@@ -43,8 +45,31 @@
 		}
 		const spread = () => els.forEach((el, i) => gsap.set(el, { ...pose(i), opacity: 1 }));
 
+		const peekImg = els[PEEK_CARD].querySelector<HTMLElement>('.hero__peek img');
 		let intro: gsap.core.Timeline | null = null;
+		let peekLoop: gsap.core.Timeline | null = null;
 		let settled = reduceMotion;
+
+		function startPeek() {
+			if (!peekImg || reduceMotion) return;
+			peekLoop?.kill();
+			gsap.set(peekImg, { yPercent: 100, skewX: 0, scaleX: 1, scaleY: 1, transformOrigin: '50% 100%' });
+			peekLoop = gsap
+				.timeline({ repeat: -1, delay: 1.2 })
+				.to(peekImg, { yPercent: 0, duration: 1.1, ease: 'power3.out' })
+				.to(peekImg, { scaleY: 0.93, scaleX: 1.04, duration: 0.12, ease: 'power2.out' })
+				.to(peekImg, { scaleY: 1, scaleX: 1, duration: 0.7, ease: 'elastic.out(1,.3)' })
+				.to(peekImg, { skewX: -4, duration: 0.8, ease: 'sine.inOut' })
+				.to(peekImg, { skewX: 4, duration: 1.1, ease: 'sine.inOut' }, '+=0.3')
+				.to(peekImg, { skewX: 0, duration: 0.7, ease: 'sine.inOut' }, '+=0.3')
+				.to(peekImg, { yPercent: 100, duration: 0.6, ease: 'power2.in' }, '+=0.6')
+				.to({}, { duration: 3.5 });
+		}
+		function stopPeek() {
+			peekLoop?.kill();
+			peekLoop = null;
+			if (peekImg) gsap.set(peekImg, { yPercent: 100 });
+		}
 
 		const ctx = gsap.context(() => {
 			if (reduceMotion) {
@@ -54,13 +79,19 @@
 
 			const play = () => {
 				intro?.kill();
+				stopPeek();
 				settled = false;
 				gsap.set(els, { x: 0, y: 0, rotation: (i: number) => (i - mid) * 1.2, opacity: 0 });
 				gsap.set(behind, { '--shadow': 0 });
 				gsap.set(q('.hero__tag'), { opacity: 0, scale: 0.4 });
 
 				intro = gsap
-					.timeline({ onComplete: () => void (settled = true) })
+					.timeline({
+						onComplete: () => {
+							settled = true;
+							startPeek();
+						}
+					})
 					.fromTo(
 						q('.hero__word'),
 						{ opacity: 0, y: 14, filter: 'blur(10px)' },
@@ -103,7 +134,10 @@
 				end: 'bottom top',
 				pin: true,
 				pinSpacing: false,
-				onLeave: () => intro?.pause(0),
+				onLeave: () => {
+					intro?.pause(0);
+					stopPeek();
+				},
 				onEnterBack: play
 			});
 		}, frameEl);
@@ -111,9 +145,37 @@
 		const lift = (i: number, by: number) => {
 			if (settled) gsap.to(els[i], { y: pose(i).y - by, duration: 0.35, overwrite: 'auto' });
 		};
+		// Maskot menarik kartunya: kartu bergoyang-goyang, badan maskot menegang.
+		let tug: gsap.core.Timeline | null = null;
+		function tugOn() {
+			if (!settled || !peekImg || reduceMotion) return;
+			peekLoop?.pause();
+			tug?.kill();
+			const card = els[PEEK_CARD];
+			const base = pose(PEEK_CARD);
+			gsap.killTweensOf(peekImg);
+			tug = gsap
+				.timeline()
+				.to(peekImg, { yPercent: 0, skewX: 0, scaleX: 1, scaleY: 1, duration: 0.3, ease: 'power3.out' })
+				.to(card, { x: base.x + 5, y: base.y + 7, rotation: base.rotation + 2.5, duration: 0.13, ease: 'sine.inOut' }, 0.25)
+				.to(peekImg, { scaleY: 0.95, scaleX: 1.03, duration: 0.13 }, '<')
+				.to(card, { x: base.x - 3, y: base.y + 2, rotation: base.rotation - 1.5, duration: 0.13, ease: 'sine.inOut', yoyo: true, repeat: 3 })
+				.to(card, { x: base.x, y: base.y, rotation: base.rotation, duration: 0.4, ease: 'elastic.out(1,.4)' })
+				.to(peekImg, { scaleY: 1, scaleX: 1, duration: 0.4, ease: 'elastic.out(1,.3)' }, '<');
+		}
+		function tugOff() {
+			if (!tug) return;
+			tug.kill();
+			tug = null;
+			const base = pose(PEEK_CARD);
+			gsap.to(els[PEEK_CARD], { ...base, duration: 0.3, overwrite: 'auto' });
+			if (peekImg) {
+				gsap.to(peekImg, { yPercent: 100, scaleX: 1, scaleY: 1, duration: 0.5, ease: 'power2.in', onComplete: startPeek });
+			}
+		}
 		const hovers = els.map((el, i) => {
-			const enter = () => lift(i, 18);
-			const leave = () => lift(i, 0);
+			const enter = i === PEEK_CARD ? tugOn : () => lift(i, 18);
+			const leave = i === PEEK_CARD ? tugOff : () => lift(i, 0);
 			el.addEventListener('pointerenter', enter);
 			el.addEventListener('pointerleave', leave);
 			return () => {
@@ -133,6 +195,8 @@
 		window.addEventListener('resize', onResize);
 
 		return () => {
+			tug?.kill();
+			peekLoop?.kill();
 			window.removeEventListener('resize', onResize);
 			hovers.forEach((off) => off());
 			ctx.revert();
@@ -155,6 +219,11 @@
 				<div class="hero__card" style:z-index={i + 1}>
 					<img src={card.src} alt="" width="480" height="480" draggable="false" />
 					{#if card.tag}<span class="hero__tag">{card.tag}</span>{/if}
+					{#if i === PEEK_CARD}
+						<span class="hero__peek">
+							<img src="/maskot/peek.webp" alt="" width="640" height="465" draggable="false" />
+						</span>
+					{/if}
 				</div>
 			{/each}
 		</div>
@@ -226,6 +295,21 @@
 		width: 100%;
 		height: 100%;
 		border-radius: inherit;
+		user-select: none;
+	}
+	/* Di dalam kartu dengan z-index -1: tampil di atas bayangan kartu, tapi tertutup gambarnya. */
+	.hero__peek {
+		position: absolute;
+		left: 34%;
+		bottom: calc(100% - 2px);
+		z-index: -1;
+		width: 46%;
+		pointer-events: none;
+	}
+	.hero__peek img {
+		display: block;
+		width: 100%;
+		height: auto;
 		user-select: none;
 	}
 	.hero__tag {
