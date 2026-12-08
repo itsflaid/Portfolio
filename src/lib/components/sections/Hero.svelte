@@ -111,7 +111,7 @@
 					x: base.x + 3 * power,
 					rotation: base.rotation + 1.4 * power,
 					duration: 0.045,
-					repeat: 5 + power * 2,
+					repeat: Math.round(5 + power * 2),
 					yoyo: true,
 					ease: 'none'
 				})
@@ -270,13 +270,14 @@
 			gsap.set(peekImg, { skewX: 0 });
 			gsap.to(peekImg, { yPercent: 0, duration: 0.2, ease: 'power2.out' });
 			if (body) {
+				// Marah tetap menyentak keras; colekan biasa cukup bergerak sedikit.
 				gsap.fromTo(
 					body,
-					{ scaleY: 0.9, scaleX: 1.06 },
+					angry ? { scaleY: 0.9, scaleX: 1.06 } : { scaleY: 0.97, scaleX: 1.02 },
 					{ scaleY: 1, scaleX: 1, duration: 0.6, ease: 'elastic.out(1,.35)' }
 				);
 			}
-			shakeCard(angry ? 3 : Math.min(n + 1, 2));
+			shakeCard(angry ? 3 : 0.35 * Math.min(n + 1, 2));
 
 			gsap.fromTo(
 				say,

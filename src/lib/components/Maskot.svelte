@@ -19,12 +19,25 @@
 
 	// Mata digambar ulang di atas ilustrasi supaya bisa berkedip dan mengikuti kursor.
 	// Koordinat dalam persen sisi gambar, diukur dari idle.webp; ganti gambar = ukur ulang.
+	// poly = kontur bola mata (persen kotaknya), supaya mata tiruan sama persis dengan yang digambar,
+	// termasuk sisi atasnya yang terpotong kelopak miring. Garis kelopak putihnya tetap di gambar.
 	const EYES = [
-		{ x: 33.5, y: 53.3, w: 3.2, h: 9.4 },
-		{ x: 48.4, y: 53.3, w: 4.2, h: 9.3 }
+		{
+			x: 37.22,
+			y: 47.54,
+			w: 5.12,
+			h: 8.28,
+			poly: '97.8% 48.0%, 97.3% 54.6%, 94.4% 61.2%, 93.1% 69.2%, 89.0% 78.2%, 80.9% 87.7%, 68.0% 96.7%, 50.0% 99.3%, 31.7% 97.6%, 17.1% 90.1%, 8.3% 80.3%, 4.0% 70.6%, 1.0% 62.5%, -0.2% 55.0%, -0.0% 48.0%, -0.2% 40.9%, -0.4% 33.0%, 1.7% 24.1%, 4.1% 12.4%, 20.0% 9.5%, 34.6% 6.3%, 50.0% 3.4%, 67.5% 0.5%, 87.6% -0.4%, 96.3% 12.1%, 97.7% 24.4%, 99.0% 33.4%, 98.7% 41.1%'
+		},
+		{
+			x: 51.6,
+			y: 49.99,
+			w: 6.17,
+			h: 7.3,
+			poly: '98.1% 50.9%, 95.6% 60.6%, 91.8% 69.7%, 87.1% 78.9%, 80.6% 88.0%, 70.8% 95.0%, 58.7% 99.2%, 45.7% 99.4%, 33.2% 97.2%, 22.6% 91.3%, 14.1% 84.4%, 8.0% 76.3%, 4.4% 67.7%, 2.3% 59.3%, 1.1% 50.9%, -0.1% 42.1%, -0.5% 32.1%, -0.6% 19.8%, 3.1% 5.8%, 16.5% -0.2%, 33.4% 5.7%, 45.7% 11.2%, 55.4% 14.7%, 64.2% 18.4%, 73.4% 21.5%, 83.3% 25.5%, 97.8% 29.7%, 99.2% 40.6%'
+		}
 	];
-	// Tambalan hitam harus lebih besar dari mata asli di gambar, kalau tidak sisa putihnya mengintip.
-	const PATCH = { w: 2.2, h: 1.8 };
+
 	// Gumpalan asap penutup saat maskot reda; x/y titik tengah, s lebar, semua persen sisi gambar.
 	const PUFFS = [
 		{ x: 50, y: 52, s: 46 },
@@ -43,6 +56,7 @@
 		const h = e.h + padH;
 		return `left:${e.x - w / 2}%;top:${e.y - h / 2}%;width:${w}%;height:${h}%`;
 	};
+	const shape = (e: (typeof EYES)[number]) => `${box(e)};clip-path:polygon(${e.poly})`;
 
 	let root: HTMLElement;
 	let bubble: HTMLElement;
@@ -156,21 +170,12 @@
 			hideId = setTimeout(hideBubble, loud ? 2600 : 3200);
 		}
 
-		function rage() {
-			// Dicolek lagi saat asap masih jalan: batalkan, tetap marah.
-			calmTl?.kill();
-			gsap.killTweensOf(puffs);
-			gsap.set(puffs, { opacity: 0, scale: 0.3 });
-			angry = true;
-			clearTimeout(calmId);
-			calmId = setTimeout(calm, angryMs);
-		}
-
-		// Reda: asap tipis menutup badan, gambar ditukar saat asap paling pekat, lalu asap buyar.
-		function calm() {
+		// Asap tipis menutup badan, gambar ditukar saat asap paling pekat, lalu asap buyar.
+		// Dipakai dua arah supaya pergantian ilustrasi tidak kelihatan.
+		function swapUnderSmoke(next: boolean, done?: () => void) {
 			if (reduce) {
-				angry = false;
-				if (!asleep) say(calmLine);
+				angry = next;
+				done?.();
 				return;
 			}
 			calmTl = gsap
@@ -188,7 +193,7 @@
 					}
 				)
 				.add(() => {
-					angry = false;
+					angry = next;
 				})
 				.to(puffs, {
 					opacity: 0,
@@ -199,10 +204,24 @@
 					ease: 'power1.out'
 				})
 				.to(hop, { scaleY: 0.92, scaleX: 1.05, duration: 0.2, ease: 'power2.out' }, '<0.1')
-				.to(hop, { scaleX: 1, scaleY: 1, duration: 0.6, ease: 'elastic.out(1,.45)' }, '>')
-				.add(() => {
-					if (!asleep) say(calmLine);
-				}, '<0.2');
+				.to(hop, { scaleX: 1, scaleY: 1, duration: 0.6, ease: 'elastic.out(1,.45)' }, '>');
+			if (done) calmTl.add(done, '<0.2');
+		}
+
+		function rage() {
+			// Dicolek lagi saat asap masih jalan: batalkan, tetap marah.
+			calmTl?.kill();
+			gsap.killTweensOf(puffs);
+			gsap.set(puffs, { opacity: 0, scale: 0.3 });
+			clearTimeout(calmId);
+			calmId = setTimeout(calm, angryMs);
+			if (!angry) swapUnderSmoke(true);
+		}
+
+		function calm() {
+			swapUnderSmoke(false, () => {
+				if (!asleep) say(calmLine);
+			});
 		}
 
 		function sleep() {
@@ -346,8 +365,8 @@
 						draggable="false"
 					/>
 					{#each EYES as eye}
-						<span class="maskot__patch" style={box(eye, PATCH.w, PATCH.h)}></span>
-						<span class="maskot__eye" style={box(eye)}></span>
+						<span class="maskot__patch" style={shape(eye)}></span>
+						<span class="maskot__eye" style={shape(eye)}></span>
 					{/each}
 					{#each PUFFS as puff}
 						<span
@@ -422,11 +441,12 @@
 	.maskot__patch,
 	.maskot__eye {
 		position: absolute;
-		border-radius: 999px;
 		pointer-events: none;
 	}
+	/* Sedikit lebih besar dari mata asli supaya sisa putih tepinya tidak mengintip. */
 	.maskot__patch {
-		background: #110f10;
+		background: #0c0b0c;
+		scale: 1.12;
 	}
 	.maskot__eye {
 		background: #fcfcfc;
