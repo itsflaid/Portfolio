@@ -81,10 +81,60 @@
 		let lineNo = 0;
 		let scaring = false;
 		let scareTl: gsap.core.Timeline | null = null;
-		// Jeritan dimuat lebih dulu supaya langsung bunyi saat maskot menghantam layar. Puncaknya sejak 0,1 detik
-		// dan mereda sekitar detik ke-2, pas dengan SCARE_S. Hanya diputar dari colekan, jadi sudah ada interaksi pengguna.
-		const scareSound = new Audio('/sound/jumpscare.mp3');
-		scareSound.preload = 'auto';
+		// Jeritan lewat Web Audio dengan buffer yang sudah ter-decode, supaya mulai bunyi dalam hitungan milidetik.
+		// HTMLAudio punya jeda start sendiri dan di HP preload-nya sering diabaikan, sehingga suara telat dari visual.
+		// Jeritan sudah penuh sejak sekitar 0,1 detik dan mereda di detik ke-2 (pas dengan SCARE_S); 0,08 detik pertama
+		// dilewati untuk mengimbangi latensi keluaran perangkat. Hanya diputar dari colekan, jadi sudah ada interaksi pengguna.
+		const SCARE_SKIP = 0.08;
+		let sndCtx: AudioContext | null = null;
+		let sndBuf: AudioBuffer | null = null;
+		let sndSrc: AudioBufferSourceNode | null = null;
+		let sndFallback: HTMLAudioElement | null = null;
+		try {
+			const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+			if (Ctx) {
+				const ctx = new Ctx();
+				sndCtx = ctx;
+				void fetch('/sound/jumpscare.mp3')
+					.then((r) => r.arrayBuffer())
+					.then((raw) => ctx.decodeAudioData(raw))
+					.then((buf) => {
+						sndBuf = buf;
+					})
+					.catch(() => {});
+			}
+		} catch {
+			sndCtx = null;
+		}
+		// AudioContext baru boleh jalan setelah ada interaksi; tiap colekan membukanya sebelum jumpscare tiba.
+		const unlockSound = () => {
+			if (sndCtx && sndCtx.state === 'suspended') void sndCtx.resume();
+		};
+		const stopSound = () => {
+			try {
+				sndSrc?.stop();
+			} catch {
+				/* sudah berhenti */
+			}
+			sndSrc = null;
+			sndFallback?.pause();
+		};
+		const playSound = () => {
+			stopSound();
+			if (sndCtx && sndBuf) {
+				unlockSound();
+				const src = sndCtx.createBufferSource();
+				src.buffer = sndBuf;
+				src.connect(sndCtx.destination);
+				src.start(0, SCARE_SKIP);
+				sndSrc = src;
+				return;
+			}
+			// Cadangan bila Web Audio tidak ada atau buffer belum siap.
+			sndFallback ??= new Audio('/sound/jumpscare.mp3');
+			sndFallback.currentTime = SCARE_SKIP;
+			void sndFallback.play().catch(() => {});
+		};
 
 		// Muncul mendadak tanpa aba-aba: layar langsung gelap dan maskot menghantam dari kecil ke besar.
 		function scare() {
@@ -93,8 +143,7 @@
 			if (!el || !img) return;
 			scaring = true;
 			scareTl?.kill();
-			scareSound.currentTime = 0;
-			void scareSound.play().catch(() => {});
+			playSound();
 			gsap.set(el, { visibility: 'visible' });
 			const shudder = gsap.to(img, { x: 7, y: -4, duration: 0.045, yoyo: true, repeat: -1, ease: 'none' });
 			scareTl = gsap
@@ -301,6 +350,7 @@
 		// Disentuh: maskot dan kartu yang dipegangnya ikut bergerak, lalu menjawab. Terus dicolek, dia marah.
 		function touch() {
 			if (!peekImg || !say || !settled || scaring) return;
+			unlockSound();
 			peekLoop?.pause();
 			tug?.kill();
 			tug = null;
@@ -382,7 +432,8 @@
 			angryTimer?.kill();
 			tremble?.kill();
 			scareTl?.kill();
-			scareSound.pause();
+			stopSound();
+			void sndCtx?.close().catch(() => {});
 			peekImg?.removeEventListener('click', touch);
 			peekAngry?.removeEventListener('click', touch);
 			window.removeEventListener('resize', onResize);
