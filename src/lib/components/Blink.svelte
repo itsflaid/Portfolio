@@ -29,6 +29,14 @@
 				{ x: 63.88, y: 45.37, w: 3.27, h: 9, r: 0 }
 			]
 		},
+		// Dipakai bersama oleh ask-idle dan ask-answer: mata keduanya identik.
+		ask: {
+			patch: '#101010',
+			list: [
+				{ x: 25.48, y: 47.38, w: 4.74, h: 9.63, r: -1.9 },
+				{ x: 43.68, y: 46.58, w: 5.79, h: 10.12, r: -4.6 }
+			]
+		},
 		sleep: {
 			patch: '#141414',
 			list: [
