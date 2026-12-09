@@ -3,7 +3,8 @@
 	import { gsap } from 'gsap';
 
 	import Blink from '$lib/components/Blink.svelte';
-	import { ASK_PRESETS, ASK_UI, type AskLang, type AskPreset } from '$lib/data/ask';
+	import { scrollToTarget } from '$lib/scroll';
+	import { ASK_PRESETS, ASK_UI, type AskLang, type AskLink, type AskPreset } from '$lib/data/ask';
 
 	type Pose = 'idle' | 'think' | 'answer' | 'shrug';
 	type Slot = { side: 'left' | 'right'; y: number; tilt: number };
@@ -27,7 +28,6 @@
 
 	const THINK_MS = 850;
 	const HOLD_MS = 10000;
-	const GREETING_HOLD_MS = 6500;
 	const TYPE_TICK_MS = 22;
 
 	let lang = $state<AskLang>('en');
@@ -38,6 +38,9 @@
 	let aFull = $state('');
 	let aTyped = $state('');
 	let announce = $state('');
+	let links = $state<AskLink[]>([]);
+	// Tombol baru bisa diklik setelah teks selesai diketik, supaya tidak muncul sebelum kalimatnya.
+	let ready = $state(false);
 
 	const asker = $derived<Slot>({
 		side: slot.side === 'right' ? 'left' : 'right',
@@ -46,6 +49,7 @@
 	});
 
 	let sectionEl: HTMLElement;
+	let sceneEl: HTMLElement;
 	let qEl: HTMLElement;
 	let aEl: HTMLElement;
 
@@ -110,10 +114,13 @@
 		pose = p.pose;
 		aFull = p.a[lang];
 		aTyped = reduceMotion ? aFull : '';
+		links = p.links ?? [];
+		ready = reduceMotion;
 		announce = aFull;
 		await tick();
 		show(aEl);
 		const typingMs = reduceMotion ? 0 : typeInto(aFull);
+		later(() => (ready = true), typingMs);
 		later(rest, typingMs + HOLD_MS);
 	}
 
@@ -124,6 +131,7 @@
 		activeId = p.id;
 		pose = 'think';
 		qText = p.q[lang];
+		ready = false;
 		hide(aEl);
 		await tick();
 		show(qEl);
@@ -133,12 +141,12 @@
 	async function greet() {
 		if (activeId) return;
 		slot = SLOTS[0];
+		links = [];
 		aFull = ASK_UI.greeting[lang];
 		aTyped = aFull;
 		announce = aFull;
 		await tick();
 		show(aEl);
-		later(() => hide(aEl), GREETING_HOLD_MS);
 	}
 
 	onMount(() => {
@@ -150,27 +158,40 @@
 		const io = new IntersectionObserver(
 			(entries) => {
 				for (const e of entries) {
-					if (e.intersectionRatio >= 0.3) {
-						sectionEl.classList.add('is-in');
-						if (!greeted) {
-							greeted = true;
-							later(greet, reduceMotion ? 0 : 1100);
-						}
-					} else if (!e.isIntersecting) {
-						sectionEl.classList.remove('is-in');
-					}
+					if (e.intersectionRatio >= 0.3) sectionEl.classList.add('is-in');
+					else if (!e.isIntersecting) sectionEl.classList.remove('is-in');
 				}
 			},
 			{ threshold: [0, 0.3] }
 		);
 		io.observe(sectionEl);
 
+		// Fla menyapa sekali, begitu maskot dan area bubble-nya terlihat penuh. Yang diamati scene, bukan section,
+		// karena section lebih tinggi dari layar di mobile dan tidak akan pernah terlihat penuh.
+		const seen = new IntersectionObserver(
+			(entries) => {
+				if (greeted || !entries.some((e) => e.intersectionRatio >= 0.98)) return;
+				greeted = true;
+				seen.disconnect();
+				later(greet, reduceMotion ? 0 : 1100);
+			},
+			{ threshold: [0.98] }
+		);
+		seen.observe(sceneEl);
+
 		return () => {
 			io.disconnect();
+			seen.disconnect();
 			stop();
 			gsap.killTweensOf([qEl, aEl]);
 		};
 	});
+
+	function go(e: MouseEvent, to: string) {
+		if (!to.startsWith('#')) return;
+		e.preventDefault();
+		scrollToTarget(to);
+	}
 
 	// Belum tersambung ke AI + RAG; submit sengaja tidak melakukan apa-apa.
 	function noop(e: SubmitEvent) {
@@ -180,10 +201,11 @@
 
 <section class="ask" id="ask" lang={lang} aria-labelledby="ask-title" bind:this={sectionEl}>
 	<div class="ask__inner">
-		<div class="ask__scene">
-			<div class="ask__talk" aria-hidden="true">
+		<div class="ask__scene" bind:this={sceneEl}>
+			<div class="ask__talk">
 				<p
 					class="ask__bubble ask__bubble--you"
+					aria-hidden="true"
 					class:is-left={asker.side === 'left'}
 					class:is-right={asker.side === 'right'}
 					style="--y:{asker.y}%;--tilt:{asker.tilt}deg"
@@ -191,16 +213,29 @@
 				>
 					{qText}
 				</p>
-				<p
+				<div
 					class="ask__bubble ask__bubble--mascot"
 					class:is-left={slot.side === 'left'}
 					class:is-right={slot.side === 'right'}
 					style="--y:{slot.y}%;--tilt:{slot.tilt}deg"
 					bind:this={aEl}
 				>
-					<span class="ask__ghost">{aFull}</span>
-					<span class="ask__typed">{aTyped}</span>
-				</p>
+					<span class="ask__ghost" aria-hidden="true">{aFull}</span>
+					<span class="ask__typed" aria-hidden="true">{aTyped}</span>
+					{#if links.length}
+						<div class="ask__actions" class:is-ready={ready} aria-hidden={!ready}>
+							{#each links as l (l.to)}
+								<a class="ask__link" href={l.to} tabindex={ready ? 0 : -1} onclick={(e) => go(e, l.to)}>
+									{l.label[lang]}
+									<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M5 12h14" />
+										<path d="m13 6 6 6-6 6" />
+									</svg>
+								</a>
+							{/each}
+						</div>
+					{/if}
+				</div>
 			</div>
 
 			<div class="ask__stage">
@@ -219,9 +254,8 @@
 		</div>
 
 		<h2 class="ask__title ask__fade" id="ask-title" style="--i:0">{ASK_UI.title[lang]}</h2>
-		<p class="ask__hint ask__fade" style="--i:1">{ASK_UI.hint[lang]}</p>
 
-		<div class="ask__chips ask__fade" style="--i:2" role="group" aria-label={ASK_UI.chips[lang]}>
+		<div class="ask__chips ask__fade" style="--i:1" role="group" aria-label={ASK_UI.chips[lang]}>
 			{#each ASK_PRESETS as p (p.id)}
 				<button
 					type="button"
@@ -235,7 +269,7 @@
 			{/each}
 		</div>
 
-		<form class="ask__form ask__fade" style="--i:3" onsubmit={noop}>
+		<form class="ask__form ask__fade" style="--i:2" onsubmit={noop}>
 			<input
 				class="ask__input"
 				type="text"
@@ -370,6 +404,42 @@
 		background: var(--black);
 		color: var(--fg-dark);
 	}
+	.ask__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 0.6rem;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.25s ease;
+	}
+	.ask__actions.is-ready {
+		opacity: 1;
+	}
+	.ask__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.32rem 0.75rem;
+		border-radius: 99px;
+		background: var(--fg-dark);
+		color: var(--black);
+		font-size: 0.8rem;
+		font-weight: 700;
+		line-height: 1.2;
+		text-decoration: none;
+		transition: background-color 0.2s;
+	}
+	.ask__actions.is-ready .ask__link {
+		pointer-events: auto;
+	}
+	.ask__link:hover {
+		background: #fff;
+	}
+	.ask__link:focus-visible {
+		outline: 2px solid var(--fg-dark);
+		outline-offset: 2px;
+	}
 	.ask__bubble--mascot::after {
 		content: '';
 		position: absolute;
@@ -399,7 +469,7 @@
 	}
 	.ask__typed {
 		position: absolute;
-		inset: 0.65rem 1rem;
+		inset: 0.65rem 1rem auto;
 		display: block;
 	}
 
@@ -412,20 +482,13 @@
 		line-height: 1.04;
 		letter-spacing: -0.035em;
 	}
-	.ask__hint {
-		margin: 0.9rem 0 0;
-		font-size: clamp(0.95rem, 1.2vw, 1.05rem);
-		line-height: 1.6;
-		color: var(--ink-soft);
-	}
-
 	.ask__chips {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: 0.6rem;
 		max-width: 46rem;
-		margin-top: 1.6rem;
+		margin-top: 1.5rem;
 	}
 	.ask__chip {
 		padding: 0.62rem 1.05rem;
@@ -517,7 +580,7 @@
 		.ask__scene {
 			--size: clamp(13rem, 62vw, 17rem);
 		}
-		/* Tidak ada ruang di samping maskot: bubble ditumpuk di atasnya dan tingginya dipesan supaya layout tidak loncat. */
+		/* Tidak ada ruang di samping maskot: bubble ditumpuk di atasnya. Tinggi dipatok; jawaban yang lebih tinggi meluap ke atas (flex-end) sehingga chip di bawah tidak bergeser. */
 		.ask__talk {
 			position: relative;
 			inset: auto;
@@ -525,7 +588,7 @@
 			flex-direction: column;
 			justify-content: flex-end;
 			gap: 0.5rem;
-			min-height: 10.5rem;
+			height: 10.5rem;
 			margin-bottom: 0.75rem;
 		}
 		.ask__bubble {

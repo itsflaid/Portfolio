@@ -4,20 +4,23 @@ export type AskLang = 'id' | 'en';
 export type AskPose = 'answer' | 'shrug';
 type Text = Record<AskLang, string>;
 
+/** to: '#id' menggulir ke section di halaman ini, selain itu dibuka sebagai halaman. */
+export type AskLink = { label: Text; to: string };
+
 export type AskPreset = {
 	id: string;
 	q: Text;
 	a: Text;
 	/** Pose maskot saat jawaban tampil; shrug dipakai untuk hal yang memang tidak dia ketahui. */
 	pose: AskPose;
+	links?: AskLink[];
 };
 
 export const ASK_UI = {
 	title: { id: 'Ada yang mau ditanyakan?', en: 'Got a question?' },
-	hint: { id: 'Pilih salah satu, nanti aku jawab.', en: "Pick one and I'll answer." },
 	greeting: {
-		id: 'Halo, aku Fla! Pilih salah satu pertanyaan di bawah, nanti aku jawab.',
-		en: "Hi, I'm Fla! Pick a question below and I'll answer."
+		id: 'Hai, aku Fla. Fadil nitip portofolionya ke aku, jadi tanya-tanya aja ya.',
+		en: "Hi, I'm Fla. Fadil left his portfolio in my care, so ask away."
 	},
 	chips: { id: 'Pertanyaan yang bisa dipilih', en: 'Questions you can pick' },
 	placeholder: { id: 'Tulis pertanyaanmu…', en: 'Type your question…' },
@@ -41,7 +44,10 @@ export const ASK_PRESETS: AskPreset[] = [
 			id: 'Fullstack developer otodidak dari Kalimantan Timur. Mulai belajar ngoding September 2024, sambil kuliah Sistem Informasi di UIN Samarinda.',
 			en: 'A self-taught fullstack developer from East Kalimantan. He started coding in September 2024 while studying Information Systems at UIN Samarinda.'
 		},
-		pose: 'answer'
+		pose: 'answer',
+		links: [
+			{ label: { id: 'Lihat About', en: 'See About' }, to: '#about' }
+		]
 	},
 	{
 		id: 'stack',
@@ -50,7 +56,10 @@ export const ASK_PRESETS: AskPreset[] = [
 			id: 'Frontend: React, Next.js, SvelteKit, Vue, dan TypeScript. Backend dan database: Node.js, Prisma, PostgreSQL, Supabase, plus Laravel. Dia juga sering menyambungkan LLM API ke proyeknya.',
 			en: 'Frontend: React, Next.js, SvelteKit, Vue and TypeScript. Backend and data: Node.js, Prisma, PostgreSQL, Supabase, plus Laravel. He also often wires LLM APIs into his projects.'
 		},
-		pose: 'answer'
+		pose: 'answer',
+		links: [
+			{ label: { id: 'Lihat Skills', en: 'See Skills' }, to: '#skills' }
+		]
 	},
 	{
 		id: 'projects',
@@ -59,7 +68,10 @@ export const ASK_PRESETS: AskPreset[] = [
 			id: 'Cukup banyak: developer tools seperti DevMap dan OpenTask, aplikasi fullstack seperti ChatMe, DevNote, dan Kasbon.in, plus proyek lomba dan tugas kuliah. Lengkapnya ada di bagian Projects.',
 			en: 'Quite a few: developer tools like DevMap and OpenTask, fullstack apps like ChatMe, DevNote and Kasbon.in, plus competition and coursework projects. The full list is in the Projects section.'
 		},
-		pose: 'answer'
+		pose: 'answer',
+		links: [
+			{ label: { id: 'Buka halaman Projects', en: 'Open Projects page' }, to: '/projects' }
+		]
 	},
 	{
 		id: 'contact',
@@ -68,7 +80,10 @@ export const ASK_PRESETS: AskPreset[] = [
 			id: `Paling cepat lewat email: ${SITE.email}. LinkedIn dan Instagram-nya ada di bagian Contact di bawah.`,
 			en: `Email is the fastest: ${SITE.email}. His LinkedIn and Instagram are in the Contact section below.`
 		},
-		pose: 'answer'
+		pose: 'answer',
+		links: [
+			{ label: { id: 'Ke Contact', en: 'Go to Contact' }, to: '#contact' }
+		]
 	},
 	{
 		id: 'open',
@@ -77,6 +92,9 @@ export const ASK_PRESETS: AskPreset[] = [
 			id: 'Waduh, itu di luar yang aku tahu. Tanya langsung ke Fadil aja ya, lewat Contact di bawah.',
 			en: "Hmm, that's beyond what I know. Best to ask Fadil directly through Contact below."
 		},
-		pose: 'shrug'
+		pose: 'shrug',
+		links: [
+			{ label: { id: 'Ke Contact', en: 'Go to Contact' }, to: '#contact' }
+		]
 	}
 ];
