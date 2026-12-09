@@ -391,7 +391,6 @@
 		const stopSway = () => gsap.ticker.remove(sway);
 
 		const talk = bubbleLoop(wallBubbleEl, { lines: HANG_LINES });
-		let enter: gsap.core.Tween | null = null;
 		let kick: gsap.core.Timeline | null = null;
 		let reset: gsap.core.Tween | null = null;
 		let pokes = 0;
@@ -501,33 +500,27 @@
 		};
 		wallBodyEl.addEventListener('click', onPoke);
 
-		// Muncul dari tepi kanan layar, tempat palangnya menempel.
+		// Tanpa animasi masuk/keluar: palang dan maskot sudah ada di tempatnya dan ikut tergulung masuk dari
+		// bawah layar bersama halaman. Pengamat ini hanya menjalankan gerak hidupnya selagi section terlihat.
 		const show = () => {
 			if (gone) return;
-			enter?.kill();
-			enter = gsap.fromTo(
-				wallEl,
-				{ autoAlpha: 0, xPercent: 100 },
-				{ autoAlpha: 1, xPercent: 0, duration: 0.6, ease: 'back.out(1.5)' }
-			);
 			startSway();
 			talk.restart();
 		};
 		const hide = () => {
 			if (gone) return;
-			enter?.kill();
 			kick?.kill();
 			reset?.kill();
 			pokes = 0;
 			swing.amp = WALL_BASE;
 			stopSway();
 			talk.pause(0);
-			gsap.set([wallEl, wallBubbleEl, wallPokeEl], { autoAlpha: 0 });
+			gsap.set([wallBubbleEl, wallPokeEl], { autoAlpha: 0 });
 		};
 
 		const io = new IntersectionObserver(
 			([entry]) => (entry.isIntersecting ? show() : hide()),
-			{ threshold: 0.4 }
+			{ threshold: 0 }
 		);
 		io.observe(sectionEl);
 
@@ -535,7 +528,6 @@
 			io.disconnect();
 			wallBodyEl.removeEventListener('click', onPoke);
 			stopSway();
-			enter?.kill();
 			kick?.kill();
 			reset?.kill();
 			talk.kill();
@@ -1154,8 +1146,6 @@
 		z-index: 2;
 		width: var(--wall-w);
 		aspect-ratio: 640 / 578;
-		opacity: 0;
-		visibility: hidden;
 		pointer-events: none;
 	}
 	.ghactivity__wall-plate,
