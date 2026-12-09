@@ -1,0 +1,729 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { gsap } from 'gsap';
+
+	import Blink from '$lib/components/Blink.svelte';
+	import { scrollToTarget } from '$lib/scroll';
+	import { ASK_PRESETS, ASK_UI, type AskLang, type AskLink, type AskPreset } from '$lib/data/ask';
+
+	type Pose = 'idle' | 'think' | 'answer' | 'shrug';
+	type Slot = { side: 'left' | 'right'; y: number; tilt: number };
+
+	// Semua pose ditumpuk di kanvas yang sama dan ditukar lewat visibility, jadi tidak ada crossfade yang bikin garis dobel.
+	// blink: pose yang matanya identik dengan ask-idle, jadi bisa ditempeli mata Blink yang ikut kursor.
+	const POSES: { key: Pose; src: string; blink: boolean }[] = [
+		{ key: 'idle', src: '/maskot/ask-idle.webp', blink: true },
+		{ key: 'think', src: '/maskot/ask-think.webp', blink: false },
+		{ key: 'answer', src: '/maskot/ask-answer.webp', blink: true },
+		{ key: 'shrug', src: '/maskot/ask-shrug.webp', blink: false }
+	];
+
+	// Posisi bubble jawaban bergilir; pertanyaan selalu di sisi seberang dan sedikit lebih rendah.
+	const SLOTS: Slot[] = [
+		{ side: 'right', y: 4, tilt: 1.5 },
+		{ side: 'left', y: 12, tilt: -1.5 },
+		{ side: 'right', y: 16, tilt: -1 },
+		{ side: 'left', y: 2, tilt: 1 }
+	];
+
+	const THINK_MS = 850;
+	const GREETING_HOLD_MS = 7000;
+	const HOLD_MS = 10000;
+	const TYPE_TICK_MS = 22;
+
+	let lang = $state<AskLang>('en');
+	let pose = $state<Pose>('idle');
+	let activeId = $state<string | null>(null);
+	let slot = $state<Slot>(SLOTS[0]);
+	let qText = $state('');
+	let aFull = $state('');
+	let aTyped = $state('');
+	let announce = $state('');
+	let links = $state<AskLink[]>([]);
+	// Tombol baru bisa diklik setelah teks selesai diketik, supaya tidak muncul sebelum kalimatnya.
+	let ready = $state(false);
+
+	const asker = $derived<Slot>({
+		side: slot.side === 'right' ? 'left' : 'right',
+		y: slot.y + 30,
+		tilt: -slot.tilt
+	});
+
+	let sectionEl: HTMLElement;
+	let sceneEl: HTMLElement;
+	let qEl: HTMLElement;
+	let aEl: HTMLElement;
+
+	let reduceMotion = false;
+	let turn = 0;
+	let greeted = false;
+	let timers: ReturnType<typeof setTimeout>[] = [];
+	let typer: ReturnType<typeof setInterval> | undefined;
+
+	function later(fn: () => void, ms: number) {
+		timers.push(setTimeout(fn, ms));
+	}
+
+	function stop() {
+		timers.forEach(clearTimeout);
+		timers = [];
+		clearInterval(typer);
+	}
+
+	function show(el: HTMLElement) {
+		if (reduceMotion) {
+			gsap.set(el, { autoAlpha: 1 });
+			return;
+		}
+		gsap.fromTo(
+			el,
+			{ autoAlpha: 0, scale: 0.82, y: 10 },
+			{ autoAlpha: 1, scale: 1, y: 0, duration: 0.38, ease: 'back.out(2.4)', overwrite: true }
+		);
+	}
+
+	function hide(el: HTMLElement) {
+		gsap.to(el, {
+			autoAlpha: 0,
+			scale: reduceMotion ? 1 : 0.94,
+			duration: reduceMotion ? 0 : 0.22,
+			ease: 'power1.in',
+			overwrite: true
+		});
+	}
+
+	// Mengetik per potongan supaya jawaban panjang tetap selesai dalam ~1,3 detik; mengembalikan lama totalnya.
+	function typeInto(full: string) {
+		let i = 0;
+		const step = Math.max(1, Math.ceil(full.length / 60));
+		typer = setInterval(() => {
+			i = Math.min(full.length, i + step);
+			aTyped = full.slice(0, i);
+			if (i >= full.length) clearInterval(typer);
+		}, TYPE_TICK_MS);
+		return Math.ceil(full.length / step) * TYPE_TICK_MS;
+	}
+
+	function rest() {
+		hide(qEl);
+		hide(aEl);
+		pose = 'idle';
+		activeId = null;
+	}
+
+	async function answer(p: AskPreset) {
+		pose = p.pose;
+		aFull = p.a[lang];
+		aTyped = reduceMotion ? aFull : '';
+		links = p.links ?? [];
+		ready = reduceMotion;
+		announce = aFull;
+		await tick();
+		show(aEl);
+		const typingMs = reduceMotion ? 0 : typeInto(aFull);
+		later(() => (ready = true), typingMs);
+		later(rest, typingMs + HOLD_MS);
+	}
+
+	async function ask(p: AskPreset) {
+		stop();
+		turn += 1;
+		slot = SLOTS[turn % SLOTS.length];
+		activeId = p.id;
+		pose = 'think';
+		qText = p.q[lang];
+		ready = false;
+		hide(aEl);
+		await tick();
+		show(qEl);
+		later(() => answer(p), reduceMotion ? 200 : THINK_MS);
+	}
+
+	async function greet() {
+		if (activeId) return;
+		slot = SLOTS[0];
+		links = [];
+		aFull = ASK_UI.greeting[lang];
+		aTyped = aFull;
+		announce = aFull;
+		await tick();
+		show(aEl);
+		later(() => hide(aEl), GREETING_HOLD_MS);
+	}
+
+	onMount(() => {
+		reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const preferred = (navigator.languages?.[0] ?? navigator.language ?? 'en').toLowerCase();
+		lang = preferred.startsWith('id') ? 'id' : 'en';
+
+		// Masuk saat 30% terlihat, keluar saat benar-benar lepas dari layar, supaya intro mengulang tiap kembali ke section ini.
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const e of entries) {
+					if (e.intersectionRatio >= 0.3) sectionEl.classList.add('is-in');
+					else if (!e.isIntersecting) sectionEl.classList.remove('is-in');
+				}
+			},
+			{ threshold: [0, 0.3] }
+		);
+		io.observe(sectionEl);
+
+		// Fla menyapa sekali, begitu maskot dan area bubble-nya terlihat penuh. Yang diamati scene, bukan section,
+		// karena section lebih tinggi dari layar di mobile dan tidak akan pernah terlihat penuh.
+		const seen = new IntersectionObserver(
+			(entries) => {
+				if (greeted || !entries.some((e) => e.intersectionRatio >= 0.98)) return;
+				greeted = true;
+				seen.disconnect();
+				later(greet, reduceMotion ? 0 : 1100);
+			},
+			{ threshold: [0.98] }
+		);
+		seen.observe(sceneEl);
+
+		return () => {
+			io.disconnect();
+			seen.disconnect();
+			stop();
+			gsap.killTweensOf([qEl, aEl]);
+		};
+	});
+
+	function go(e: MouseEvent, to: string) {
+		if (!to.startsWith('#')) return;
+		e.preventDefault();
+		scrollToTarget(to);
+	}
+
+	// Belum tersambung ke AI + RAG; submit sengaja tidak melakukan apa-apa.
+	function noop(e: SubmitEvent) {
+		e.preventDefault();
+	}
+</script>
+
+<section class="ask" id="ask" lang={lang} aria-labelledby="ask-title" bind:this={sectionEl}>
+	<div class="ask__inner">
+		<div class="ask__scene" bind:this={sceneEl}>
+			<div class="ask__talk">
+				<p
+					class="ask__bubble ask__bubble--you"
+					aria-hidden="true"
+					class:is-left={asker.side === 'left'}
+					class:is-right={asker.side === 'right'}
+					style="--y:{asker.y}%;--tilt:{asker.tilt}deg"
+					bind:this={qEl}
+				>
+					{qText}
+				</p>
+				<div
+					class="ask__bubble ask__bubble--mascot"
+					class:is-left={slot.side === 'left'}
+					class:is-right={slot.side === 'right'}
+					style="--y:{slot.y}%;--tilt:{slot.tilt}deg"
+					bind:this={aEl}
+				>
+					<span class="ask__ghost" aria-hidden="true">{aFull}</span>
+					<span class="ask__typed" aria-hidden="true">{aTyped}</span>
+					{#if links.length}
+						<div class="ask__actions" class:is-ready={ready} aria-hidden={!ready}>
+							{#each links as l (l.to)}
+								<a class="ask__link" href={l.to} tabindex={ready ? 0 : -1} onclick={(e) => go(e, l.to)}>
+									{l.label[lang]}
+									<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M5 12h14" />
+										<path d="m13 6 6 6-6 6" />
+									</svg>
+								</a>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			</div>
+
+			<div class="ask__stage">
+				<span class="ask__num" aria-hidden="true">ASK</span>
+				<div class="ask__rise" aria-hidden="true">
+					<div class="ask__breath">
+						{#each POSES as p (p.key)}
+							<div class="ask__pose" class:is-on={pose === p.key}>
+								<img src={p.src} alt="" width="760" height="820" draggable="false" />
+								{#if p.blink}<Blink pose="ask" />{/if}
+							</div>
+						{/each}
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<h2 class="ask__title ask__fade" id="ask-title" style="--i:0">{ASK_UI.title[lang]}</h2>
+
+		<div class="ask__chips ask__fade" style="--i:1" role="group" aria-label={ASK_UI.chips[lang]}>
+			{#each ASK_PRESETS as p (p.id)}
+				<button
+					type="button"
+					class="ask__chip"
+					class:is-active={activeId === p.id}
+					aria-pressed={activeId === p.id}
+					onclick={() => ask(p)}
+				>
+					{p.q[lang]}
+				</button>
+			{/each}
+		</div>
+
+		<form class="ask__form ask__fade" style="--i:2" onsubmit={noop}>
+			<input
+				class="ask__input"
+				type="text"
+				name="question"
+				autocomplete="off"
+				maxlength="200"
+				placeholder={ASK_UI.placeholder[lang]}
+				aria-label={ASK_UI.placeholder[lang]}
+			/>
+			<button class="ask__send" type="submit" aria-label={ASK_UI.send[lang]}>
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M12 19V5" />
+					<path d="m5 12 7-7 7 7" />
+				</svg>
+			</button>
+		</form>
+
+		<p class="ask__sr" aria-live="polite">{announce}</p>
+	</div>
+</section>
+
+<style>
+	.ask {
+		position: relative;
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 100vh;
+		min-height: 100svh;
+		--gutter: clamp(1.25rem, 5vw, 4rem);
+		padding: clamp(5rem, 11vh, 8rem) var(--gutter) clamp(4rem, 9vh, 7rem);
+		background: var(--white);
+		color: var(--black);
+		overflow: hidden;
+	}
+	.ask__inner {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+		max-width: 70rem;
+		text-align: center;
+	}
+
+	.ask__scene {
+		--size: clamp(13rem, min(38vw, 40svh), 24rem);
+		/* Lebar gambar maskot: 760 / 820 dari tingginya. */
+		--w: calc(var(--size) * 0.927);
+		position: relative;
+		width: 100%;
+	}
+	.ask__stage {
+		position: relative;
+		width: 100%;
+		height: var(--size);
+		overflow: hidden;
+	}
+	.ask__num {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		/* Letter-spacing negatif ikut terhitung setelah huruf terakhir, jadi glyph tampak ~0.027em lebih ke kanan dari pusat (diukur). */
+		translate: calc(-50% - 0.027em) 0;
+		font-family: var(--ff-body);
+		font-weight: 800;
+		font-size: min(calc(var(--size) * 1.22), 44vw);
+		line-height: 0.74;
+		letter-spacing: -0.06em;
+		color: #d5d5d0;
+		white-space: nowrap;
+		user-select: none;
+	}
+	.ask__rise {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		/* Pusat massa sprite di ~44% lebarnya (ekor menjulur ke kanan); digeser 3% agar kepala dan badan terasa di tengah. */
+		translate: -47% 0;
+		height: var(--size);
+		aspect-ratio: 760 / 820;
+	}
+	.ask__breath {
+		position: absolute;
+		inset: 0;
+		transform-origin: 50% 100%;
+	}
+	.ask__pose {
+		position: absolute;
+		inset: 0;
+		visibility: hidden;
+	}
+	.ask__pose.is-on {
+		visibility: visible;
+	}
+	.ask__pose img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		user-select: none;
+	}
+
+	.ask__talk {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.ask__bubble {
+		position: absolute;
+		top: var(--y);
+		z-index: 2;
+		margin: 0;
+		width: max-content;
+		--px: 1rem;
+		--py: 0.65rem;
+		max-width: min(19rem, calc(50% - var(--w) * 0.47 - 0.5rem));
+		padding: var(--py) var(--px);
+		border-radius: 1.1rem;
+		font-family: var(--ff-body);
+		font-size: 0.92rem;
+		font-weight: 600;
+		line-height: 1.35;
+		text-align: left;
+		rotate: var(--tilt);
+		visibility: hidden;
+		opacity: 0;
+	}
+	.ask__bubble.is-right {
+		left: calc(50% + var(--w) * 0.47 + 0.5rem);
+		transform-origin: 0 1.1rem;
+	}
+	.ask__bubble.is-left {
+		right: calc(50% + var(--w) * 0.47 + 0.5rem);
+		transform-origin: 100% 1.1rem;
+	}
+	.ask__bubble--mascot {
+		background: var(--black);
+		color: var(--fg-dark);
+	}
+	.ask__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 0.6rem;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.25s ease;
+	}
+	.ask__actions.is-ready {
+		opacity: 1;
+	}
+	.ask__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.32rem 0.75rem;
+		border-radius: 99px;
+		background: var(--fg-dark);
+		color: var(--black);
+		font-size: 0.8rem;
+		font-weight: 700;
+		line-height: 1.2;
+		text-decoration: none;
+		transition: background-color 0.2s;
+	}
+	.ask__actions.is-ready .ask__link {
+		pointer-events: auto;
+	}
+	.ask__link:hover {
+		background: #fff;
+	}
+	.ask__link:focus-visible {
+		outline: 2px solid var(--fg-dark);
+		outline-offset: 2px;
+	}
+	.ask__bubble--mascot::after {
+		content: '';
+		position: absolute;
+		top: 0.95rem;
+		width: 10px;
+		height: 10px;
+		background: inherit;
+		rotate: 45deg;
+	}
+	.ask__bubble--mascot.is-right::after {
+		left: -4px;
+	}
+	.ask__bubble--mascot.is-left::after {
+		right: -4px;
+	}
+	.ask__bubble--you {
+		--px: 0.9rem;
+		--py: 0.5rem;
+		border: 1.5px solid var(--black);
+		background: #f6f6f4;
+		color: var(--black);
+		font-size: 0.82rem;
+	}
+	/* Teks penuh ikut menempati ruang (tersembunyi) supaya bubble tidak membesar saat diketik. */
+	.ask__ghost {
+		display: block;
+		visibility: hidden;
+	}
+	.ask__typed {
+		position: absolute;
+		inset: var(--py) var(--px) auto;
+		display: block;
+	}
+
+	.ask__title {
+		margin: clamp(1.25rem, 3.5svh, 2.25rem) 0 0;
+		padding: 0 0.5rem;
+		font-family: var(--ff-body);
+		font-weight: 500;
+		font-size: clamp(2rem, min(4.8vw, 7svh), 3.6rem);
+		line-height: 1.04;
+		letter-spacing: -0.035em;
+	}
+	.ask__chips {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.6rem;
+		max-width: 46rem;
+		margin-top: 1.5rem;
+	}
+	.ask__chip {
+		padding: 0.62rem 1.05rem;
+		border: 1.5px solid var(--black);
+		border-radius: 99px;
+		background: transparent;
+		color: var(--black);
+		font-family: var(--ff-body);
+		font-size: 0.9rem;
+		font-weight: 600;
+		line-height: 1.2;
+		cursor: pointer;
+		transition:
+			background-color 0.2s,
+			color 0.2s,
+			translate 0.2s;
+	}
+	.ask__chip:hover,
+	.ask__chip.is-active {
+		background: var(--black);
+		color: var(--fg-dark);
+	}
+	.ask__chip:hover {
+		translate: 0 -2px;
+	}
+	.ask__chip:focus-visible,
+	.ask__send:focus-visible {
+		outline: 2px solid var(--black);
+		outline-offset: 3px;
+	}
+
+	.ask__form {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: min(100%, 34rem);
+		margin-top: 1.4rem;
+		padding: 0.35rem 0.35rem 0.35rem 1.2rem;
+		border: 1.5px solid var(--black);
+		border-radius: 99px;
+		background: #f6f6f4;
+		transition: box-shadow 0.2s;
+	}
+	.ask__form:focus-within {
+		box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.12);
+	}
+	.ask__input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		background: transparent;
+		color: var(--black);
+		font-family: var(--ff-body);
+		/* 16px supaya iOS tidak zoom saat input difokuskan. */
+		font-size: 1rem;
+		outline: none;
+	}
+	.ask__input::placeholder {
+		color: var(--fg-dim);
+	}
+	.ask__send {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.6rem;
+		height: 2.6rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--black);
+		color: var(--fg-dark);
+		cursor: pointer;
+		transition: scale 0.2s;
+	}
+	.ask__send:hover {
+		scale: 1.06;
+	}
+
+	.ask__sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Mobile: seluruh section harus muat satu layar (100svh) supaya mengetik tidak perlu scroll dulu.
+	   Anggaran tinggi non-maskot ≈ 26rem (padding, zona bubble, judul, chip, input); sisanya jadi ukuran maskot. */
+	@media (max-width: 640px) {
+		.ask {
+			padding: 4.6rem var(--gutter) 1rem;
+		}
+		.ask__scene {
+			--size: clamp(9.5rem, min(62vw, calc(100svh - 26.5rem)), 17rem);
+		}
+		/* Tidak ada ruang di samping maskot: bubble ditumpuk di atasnya. Tinggi dipatok; yang lebih tinggi meluap ke atas (flex-end) sehingga elemen di bawah tidak bergeser. */
+		.ask__talk {
+			position: relative;
+			inset: auto;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+			gap: 0.3rem;
+			height: 11rem;
+			margin-bottom: 0.25rem;
+		}
+		.ask__bubble {
+			--px: 0.85rem;
+			--py: 0.55rem;
+			position: relative;
+			top: auto;
+			max-width: min(21rem, 100%);
+			font-size: 0.8rem;
+		}
+		.ask__bubble--you {
+			--px: 0.75rem;
+			--py: 0.3rem;
+			max-width: 80%;
+			font-size: 0.74rem;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.ask__bubble.is-left,
+		.ask__bubble.is-right {
+			left: auto;
+			right: auto;
+		}
+		.ask__bubble.is-left {
+			align-self: flex-start;
+		}
+		.ask__bubble.is-right {
+			align-self: flex-end;
+		}
+		.ask__bubble--mascot.is-left::after,
+		.ask__bubble--mascot.is-right::after {
+			top: auto;
+			right: auto;
+			bottom: -4px;
+			left: 1.6rem;
+		}
+		.ask__link {
+			padding: 0.26rem 0.65rem;
+			font-size: 0.74rem;
+		}
+		.ask__actions {
+			margin-top: 0.45rem;
+		}
+
+		.ask__title {
+			margin-top: 0.55rem;
+			padding: 0;
+			font-size: 1.45rem;
+		}
+		/* Satu baris yang bisa digeser: enam chip bertumpuk makan >150px tinggi. Ujung kanan memudar sebagai petunjuk ada lagi. */
+		.ask__chips {
+			flex-wrap: nowrap;
+			justify-content: flex-start;
+			align-self: stretch;
+			max-width: none;
+			margin: 0.7rem calc(var(--gutter) * -1) 0;
+			padding: 3px var(--gutter);
+			overflow-x: auto;
+			scroll-snap-type: x proximity;
+			scroll-padding-inline: var(--gutter);
+			scrollbar-width: none;
+			-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.75rem), transparent);
+			mask-image: linear-gradient(to right, #000 calc(100% - 2.75rem), transparent);
+		}
+		.ask__chips::-webkit-scrollbar {
+			display: none;
+		}
+		.ask__chip {
+			flex: none;
+			scroll-snap-align: start;
+			white-space: nowrap;
+			padding: 0.5rem 0.95rem;
+			font-size: 0.85rem;
+		}
+		.ask__form {
+			margin-top: 0.7rem;
+			padding: 0.25rem 0.25rem 0.25rem 1rem;
+		}
+		.ask__send {
+			width: 2.4rem;
+			height: 2.4rem;
+		}
+	}
+
+	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+		.ask__breath {
+			animation: ask-breathe 3.4s ease-in-out infinite;
+		}
+		@keyframes ask-breathe {
+			50% {
+				transform: scaleY(1.016);
+			}
+		}
+
+		/* Disembunyikan sebelum hydrate; .is-in dipasang IntersectionObserver dan dilepas lagi saat section keluar layar. */
+		.ask__num {
+			opacity: 0;
+			transform: translateY(40px) scale(0.94);
+			transition:
+				opacity 0.8s ease,
+				transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+		.ask__rise {
+			opacity: 0;
+			transform: translateY(38%);
+			transition:
+				opacity 0.4s ease 0.25s,
+				transform 0.9s cubic-bezier(0.34, 1.4, 0.64, 1) 0.25s;
+		}
+		.ask__fade {
+			opacity: 0;
+			transform: translateY(14px);
+			transition:
+				opacity 0.6s ease calc(var(--i) * 0.09s + 0.55s),
+				transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.09s + 0.55s);
+		}
+		:global(.ask.is-in) .ask__num,
+		:global(.ask.is-in) .ask__rise,
+		:global(.ask.is-in) .ask__fade {
+			opacity: 1;
+			transform: none;
+		}
+	}
+</style>

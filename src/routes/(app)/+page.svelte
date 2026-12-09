@@ -9,6 +9,7 @@ import Projects from "$lib/components/sections/Projects.svelte";
 import Experience from "$lib/components/sections/Experience.svelte";
 import Skills from "$lib/components/sections/Skills.svelte";
 import GithubActivity from "$lib/components/sections/GithubActivity.svelte";
+import Ask from "$lib/components/sections/Ask.svelte";
 import Contact from "$lib/components/sections/Contact.svelte";
 import ResumeModal from "$lib/components/modals/ResumeModal.svelte";
 import CaseStudyModal from "$lib/components/modals/CaseStudyModal.svelte";
@@ -78,7 +79,7 @@ const personLd = {
 <Projects />
 <Skills />
 <GithubActivity />
-
+<Ask />
 <Contact />
 <ResumeModal />
 <CaseStudyModal />
