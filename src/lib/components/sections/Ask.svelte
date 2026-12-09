@@ -27,6 +27,7 @@
 	];
 
 	const THINK_MS = 850;
+	const GREETING_HOLD_MS = 7000;
 	const HOLD_MS = 10000;
 	const TYPE_TICK_MS = 22;
 
@@ -147,6 +148,7 @@
 		announce = aFull;
 		await tick();
 		show(aEl);
+		later(() => hide(aEl), GREETING_HOLD_MS);
 	}
 
 	onMount(() => {
@@ -300,7 +302,8 @@
 		justify-content: center;
 		min-height: 100vh;
 		min-height: 100svh;
-		padding: clamp(5rem, 11vh, 8rem) clamp(1.25rem, 5vw, 4rem) clamp(4rem, 9vh, 7rem);
+		--gutter: clamp(1.25rem, 5vw, 4rem);
+		padding: clamp(5rem, 11vh, 8rem) var(--gutter) clamp(4rem, 9vh, 7rem);
 		background: var(--white);
 		color: var(--black);
 		overflow: hidden;
@@ -331,7 +334,8 @@
 		position: absolute;
 		left: 50%;
 		bottom: 0;
-		translate: -50% 0;
+		/* Letter-spacing negatif ikut terhitung setelah huruf terakhir, jadi glyph tampak ~0.027em lebih ke kanan dari pusat (diukur). */
+		translate: calc(-50% - 0.027em) 0;
 		font-family: var(--ff-body);
 		font-weight: 800;
 		font-size: min(calc(var(--size) * 1.22), 44vw);
@@ -345,7 +349,8 @@
 		position: absolute;
 		left: 50%;
 		bottom: 0;
-		translate: -50% 0;
+		/* Pusat massa sprite di ~44% lebarnya (ekor menjulur ke kanan); digeser 3% agar kepala dan badan terasa di tengah. */
+		translate: -47% 0;
 		height: var(--size);
 		aspect-ratio: 760 / 820;
 	}
@@ -380,8 +385,10 @@
 		z-index: 2;
 		margin: 0;
 		width: max-content;
+		--px: 1rem;
+		--py: 0.65rem;
 		max-width: min(19rem, calc(50% - var(--w) * 0.47 - 0.5rem));
-		padding: 0.65rem 1rem;
+		padding: var(--py) var(--px);
 		border-radius: 1.1rem;
 		font-family: var(--ff-body);
 		font-size: 0.92rem;
@@ -456,7 +463,8 @@
 		right: -4px;
 	}
 	.ask__bubble--you {
-		padding: 0.5rem 0.9rem;
+		--px: 0.9rem;
+		--py: 0.5rem;
 		border: 1.5px solid var(--black);
 		background: #f6f6f4;
 		color: var(--black);
@@ -469,7 +477,7 @@
 	}
 	.ask__typed {
 		position: absolute;
-		inset: 0.65rem 1rem auto;
+		inset: var(--py) var(--px) auto;
 		display: block;
 	}
 
@@ -576,25 +584,42 @@
 		white-space: nowrap;
 	}
 
+	/* Mobile: seluruh section harus muat satu layar (100svh) supaya mengetik tidak perlu scroll dulu.
+	   Anggaran tinggi non-maskot ≈ 26rem (padding, zona bubble, judul, chip, input); sisanya jadi ukuran maskot. */
 	@media (max-width: 640px) {
-		.ask__scene {
-			--size: clamp(13rem, 62vw, 17rem);
+		.ask {
+			padding: 4.6rem var(--gutter) 1rem;
 		}
-		/* Tidak ada ruang di samping maskot: bubble ditumpuk di atasnya. Tinggi dipatok; jawaban yang lebih tinggi meluap ke atas (flex-end) sehingga chip di bawah tidak bergeser. */
+		.ask__scene {
+			--size: clamp(9.5rem, min(62vw, calc(100svh - 26.5rem)), 17rem);
+		}
+		/* Tidak ada ruang di samping maskot: bubble ditumpuk di atasnya. Tinggi dipatok; yang lebih tinggi meluap ke atas (flex-end) sehingga elemen di bawah tidak bergeser. */
 		.ask__talk {
 			position: relative;
 			inset: auto;
 			display: flex;
 			flex-direction: column;
 			justify-content: flex-end;
-			gap: 0.5rem;
-			height: 10.5rem;
-			margin-bottom: 0.75rem;
+			gap: 0.3rem;
+			height: 11rem;
+			margin-bottom: 0.25rem;
 		}
 		.ask__bubble {
+			--px: 0.85rem;
+			--py: 0.55rem;
 			position: relative;
 			top: auto;
-			max-width: min(17rem, 88%);
+			max-width: min(21rem, 100%);
+			font-size: 0.8rem;
+		}
+		.ask__bubble--you {
+			--px: 0.75rem;
+			--py: 0.3rem;
+			max-width: 80%;
+			font-size: 0.74rem;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 		.ask__bubble.is-left,
 		.ask__bubble.is-right {
@@ -613,6 +638,52 @@
 			right: auto;
 			bottom: -4px;
 			left: 1.6rem;
+		}
+		.ask__link {
+			padding: 0.26rem 0.65rem;
+			font-size: 0.74rem;
+		}
+		.ask__actions {
+			margin-top: 0.45rem;
+		}
+
+		.ask__title {
+			margin-top: 0.55rem;
+			padding: 0;
+			font-size: 1.45rem;
+		}
+		/* Satu baris yang bisa digeser: enam chip bertumpuk makan >150px tinggi. Ujung kanan memudar sebagai petunjuk ada lagi. */
+		.ask__chips {
+			flex-wrap: nowrap;
+			justify-content: flex-start;
+			align-self: stretch;
+			max-width: none;
+			margin: 0.7rem calc(var(--gutter) * -1) 0;
+			padding: 3px var(--gutter);
+			overflow-x: auto;
+			scroll-snap-type: x proximity;
+			scroll-padding-inline: var(--gutter);
+			scrollbar-width: none;
+			-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.75rem), transparent);
+			mask-image: linear-gradient(to right, #000 calc(100% - 2.75rem), transparent);
+		}
+		.ask__chips::-webkit-scrollbar {
+			display: none;
+		}
+		.ask__chip {
+			flex: none;
+			scroll-snap-align: start;
+			white-space: nowrap;
+			padding: 0.5rem 0.95rem;
+			font-size: 0.85rem;
+		}
+		.ask__form {
+			margin-top: 0.7rem;
+			padding: 0.25rem 0.25rem 0.25rem 1rem;
+		}
+		.ask__send {
+			width: 2.4rem;
+			height: 2.4rem;
 		}
 	}
 
