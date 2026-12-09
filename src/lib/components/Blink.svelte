@@ -37,18 +37,70 @@
 			]
 		}
 	};
+
+	// Tambalan gelap hanya 2.5px lebih besar dari mata; geser lebih jauh dari ini dan putih mata keluar dari tambalan.
+	const MAX_SHIFT = 2.2;
+	// Batas geser relatif ukuran mata, supaya mata yang tipis (sit kiri) tidak lari keluar kotaknya.
+	const MAX_SHIFT_RATIO = 0.2;
+
+	const unit = (v: number) => Math.max(-1, Math.min(1, v));
 </script>
 
 <script lang="ts">
 	import { onMount } from 'svelte';
 
 	// Dipasang di dalam pembungkus yang ukurannya persis sama dengan gambar, supaya ikut bergerak.
+	// closed = mata tertutup permanen (maskot tidur): kedip dan ikut kursor berhenti.
 	let { pose, closed = false }: { pose: keyof typeof EYES; closed?: boolean } = $props();
 
 	let blinking = $state(false);
+	let wraps: HTMLElement[] = [];
+	let looks: HTMLElement[] = [];
+	let pointer: { x: number; y: number } | null = null;
+	let frame = 0;
+
+	function rest() {
+		for (const el of looks) if (el) el.style.translate = '0px 0px';
+	}
+
+	function look() {
+		frame = 0;
+		if (!pointer || closed) return;
+		const halfW = window.innerWidth / 2;
+		const halfH = window.innerHeight / 2;
+
+		EYES[pose].list.forEach((eye, i) => {
+			const wrap = wraps[i];
+			const el = looks[i];
+			if (!wrap || !el) return;
+
+			const box = wrap.getBoundingClientRect();
+			const dx = unit((pointer!.x - (box.left + box.width / 2)) / halfW);
+			const dy = unit((pointer!.y - (box.top + box.height / 2)) / halfH);
+			const sx = dx * Math.min(MAX_SHIFT, wrap.offsetWidth * MAX_SHIFT_RATIO);
+			const sy = dy * Math.min(MAX_SHIFT, wrap.offsetHeight * MAX_SHIFT_RATIO);
+
+			// Pembungkus mata miring sebesar eye.r, jadi geseran di dalamnya diputar balik agar arah di layar tetap lurus.
+			const rad = (eye.r * Math.PI) / 180;
+			const a = sx * Math.cos(rad) + sy * Math.sin(rad);
+			const b = -sx * Math.sin(rad) + sy * Math.cos(rad);
+			el.style.translate = `${a}px ${b}px`;
+		});
+	}
+
+	function schedule() {
+		if (!frame) frame = requestAnimationFrame(look);
+	}
+
+	// Tidur: mata kembali ke tengah. Bangun: langsung menghadap kursor terakhir tanpa menunggu gerakan baru.
+	$effect(() => {
+		if (closed) rest();
+		else if (pointer) schedule();
+	});
 
 	onMount(() => {
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
 		let timer: ReturnType<typeof setTimeout>;
 		const wait = () => {
 			timer = setTimeout(() => {
@@ -60,19 +112,33 @@
 			}, 2500 + Math.random() * 2500);
 		};
 		wait();
-		return () => clearTimeout(timer);
+
+		// Layar sentuh tidak punya kursor; pointermove dari jari saat scroll tidak dipakai.
+		const onMove = (e: PointerEvent) => {
+			if (e.pointerType === 'touch') return;
+			pointer = { x: e.clientX, y: e.clientY };
+			if (!closed) schedule();
+		};
+		window.addEventListener('pointermove', onMove, { passive: true });
+
+		return () => {
+			clearTimeout(timer);
+			cancelAnimationFrame(frame);
+			window.removeEventListener('pointermove', onMove);
+		};
 	});
 </script>
 
-{#each EYES[pose].list as eye}
+{#each EYES[pose].list as eye, i}
 	<span
 		class="blink"
 		class:is-closed={closed || blinking}
 		aria-hidden="true"
+		bind:this={wraps[i]}
 		style="left:{eye.x - eye.w / 2}%;top:{eye.y - eye.h / 2}%;width:{eye.w}%;height:{eye.h}%;rotate:{eye.r}deg"
 	>
 		<span class="blink__patch" style:background={EYES[pose].patch}></span>
-		<span class="blink__eye"></span>
+		<span class="blink__eye" bind:this={looks[i]}></span>
 	</span>
 {/each}
 
@@ -95,7 +161,9 @@
 	.blink__eye {
 		inset: 0;
 		background: #fcfcfc;
-		transition: scale 0.08s;
+		transition:
+			scale 0.08s,
+			translate 0.2s ease-out;
 	}
 	.is-closed .blink__eye {
 		scale: 1 0.09;
