@@ -20,6 +20,10 @@
 	const SWING_PERIOD = 4.4;
 	// Gambar dipotong tepat di atas tangan (260 dari 1536 px) tempat tali CSS menggantikannya saat putus.
 	const ROPE_CUT = '16.9%';
+	// Versi mobile: ayunan lebih kecil karena badan berporos di sambungan palang dengan dinding.
+	const WALL_BASE = 1.4;
+	const WALL_KICK = [4, 7, 11];
+	const WALL_PERIOD = 3.6;
 
 	type Day = { count: number; date: string };
 	type Stats = {
@@ -74,6 +78,12 @@
 	let hangEl: HTMLElement;
 	let swingEl: HTMLElement;
 	let stageEl: HTMLElement;
+	let wallEl: HTMLElement;
+	let wallSwingEl: HTMLElement;
+	let wallBodyEl: HTMLElement;
+	let wallBitsEl: HTMLElement;
+	let wallBubbleEl: HTMLElement;
+	let wallPokeEl: HTMLElement;
 	let ripEl: HTMLElement;
 	let ropeEl: HTMLElement;
 	let bitsEl: HTMLElement;
@@ -154,6 +164,8 @@
 	// Colekan ke-4 memutus tali dan maskotnya jatuh; tidak muncul lagi sampai halaman dimuat ulang.
 	// Jalan hanya saat section terlihat lewat IntersectionObserver, supaya tidak menambah ScrollTrigger.
 	onMount(() => {
+		// Di layar sempit tidak ada tepi atas yang jelas untuk menambatkan tali; dipakai versi palang di bawah.
+		if (window.matchMedia('(max-width: 860px)').matches) return;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			hangBubbleEl.textContent = HANG_LINES[0];
 			gsap.set([hangEl, hangBubbleEl], { autoAlpha: 1 });
@@ -230,7 +242,8 @@
 			const stageBox = stageEl.getBoundingClientRect();
 			const ropeBox = ropeEl.getBoundingClientRect();
 			const ripX = gsap.utils.clamp(56, stageBox.width - 56, ropeBox.left + ropeBox.width / 2 - stageBox.left);
-			const ripY = window.innerHeight - stageBox.top - 28;
+			// Jangan melewati dasar stage (overflow hidden), kalau stage lebih pendek dari layar nisannya terpotong.
+			const ripY = Math.min(window.innerHeight - stageBox.top - 28, stageBox.height - 12);
 
 			// Nisan sejenak: muncul 3 detik, lalu naik sambil memudar dan mengabur.
 			const showRip = () => {
@@ -346,6 +359,183 @@
 			hangImgEl.removeEventListener('click', onPoke);
 			stopSway();
 			drop?.kill();
+			kick?.kill();
+			reset?.kill();
+			talk.kill();
+		};
+	});
+
+	// Versi mobile: tanpa tepi layar atas yang jelas, maskot bergelantung di palang yang terpasang di tepi kanan layar.
+	// Colekan ke-4 melepas palang dari dinding dan maskot jatuh bersamanya; tidak muncul lagi sampai halaman dimuat ulang.
+	onMount(() => {
+		if (!window.matchMedia('(max-width: 860px)').matches) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			wallBubbleEl.textContent = HANG_LINES[0];
+			gsap.set([wallEl, wallBubbleEl], { autoAlpha: 1 });
+			wallBodyEl.style.pointerEvents = 'none';
+			return;
+		}
+
+		// Poros ayun = sambungan palang dengan dinding (tempat gambar dipotong menjadi dua lapis).
+		gsap.set(wallSwingEl, { transformOrigin: '92.3% 41%' });
+		const swing = { amp: WALL_BASE, t: 0 };
+		const setRotation = gsap.quickSetter(wallSwingEl, 'rotation', 'deg') as (v: number) => void;
+		const sway = (_time: number, deltaMs: number) => {
+			swing.t += deltaMs / 1000;
+			setRotation(-swing.amp * Math.cos((swing.t * Math.PI * 2) / WALL_PERIOD));
+		};
+		const startSway = () => {
+			gsap.ticker.remove(sway);
+			gsap.ticker.add(sway);
+		};
+		const stopSway = () => gsap.ticker.remove(sway);
+
+		const talk = bubbleLoop(wallBubbleEl, { lines: HANG_LINES });
+		let enter: gsap.core.Tween | null = null;
+		let kick: gsap.core.Timeline | null = null;
+		let reset: gsap.core.Tween | null = null;
+		let pokes = 0;
+		let gone = false;
+
+		const settle = () => {
+			pokes = 0;
+			gsap.to(wallPokeEl, { autoAlpha: 0, duration: 0.25 });
+			talk.restart();
+		};
+
+		const burst = () => {
+			const bits = gsap.utils.toArray<HTMLElement>(wallBitsEl.children);
+			bits.forEach((el, i) => {
+				const a = (i / bits.length) * Math.PI * 2 + gsap.utils.random(-0.3, 0.3);
+				const r = gsap.utils.random(20, 52);
+				gsap.fromTo(
+					el,
+					{ x: 0, y: 0, opacity: 1, scale: 1, rotation: 0 },
+					{
+						x: Math.cos(a) * r,
+						y: Math.sin(a) * r - 8,
+						rotation: gsap.utils.random(-180, 180),
+						scale: gsap.utils.random(0.5, 1.2),
+						opacity: 0,
+						duration: gsap.utils.random(0.4, 0.7),
+						ease: 'power2.out'
+					}
+				);
+			});
+		};
+
+		const snap = () => {
+			gone = true;
+			io.disconnect();
+			talk.kill();
+			kick?.kill();
+			reset?.kill();
+			gsap.set([wallBubbleEl, wallPokeEl], { autoAlpha: 0 });
+			stopSway();
+			wallBodyEl.style.pointerEvents = 'none';
+
+			const deg = Number(gsap.getProperty(wallSwingEl, 'rotation'));
+			const fall = window.innerHeight * 1.3;
+
+			// Tempat jatuh: dasar layar di bawah maskot, dalam koordinat stage supaya ikut tergulung bersama halaman.
+			const stageBox = stageEl.getBoundingClientRect();
+			const bodyBox = wallBodyEl.getBoundingClientRect();
+			const ripX = gsap.utils.clamp(56, stageBox.width - 56, bodyBox.left + bodyBox.width * 0.4 - stageBox.left);
+			// Jangan melewati dasar stage (overflow hidden), kalau stage lebih pendek dari layar nisannya terpotong.
+			const ripY = Math.min(window.innerHeight - stageBox.top - 28, stageBox.height - 12);
+			const showRip = () => {
+				gsap.set(ripEl, { left: ripX, top: ripY, xPercent: -50, yPercent: -100 });
+				gsap
+					.timeline()
+					.fromTo(
+						ripEl,
+						{ autoAlpha: 0, y: 14, scale: 0.6 },
+						{ autoAlpha: 1, y: 0, scale: 1, duration: 0.35, ease: 'back.out(2.4)' }
+					)
+					.to(
+						ripEl,
+						{ y: -80, scale: 1.12, autoAlpha: 0, filter: 'blur(6px)', duration: 1.2, ease: 'power2.in' },
+						'+=2.65'
+					);
+			};
+
+			burst();
+			// Palang terlepas dan miring ke bawah, lalu seluruh badan jatuh bersamanya; dinding tertinggal dengan sisa sambungan.
+			gsap
+				.timeline({
+					onComplete: () => {
+						gsap.set(wallSwingEl, { autoAlpha: 0 });
+						showRip();
+					}
+				})
+				.to(wallSwingEl, { rotation: deg - 16, duration: 0.18, ease: 'power1.in' }, 0)
+				.to(
+					wallSwingEl,
+					{ rotation: -58, x: -gsap.utils.random(20, 60), y: fall, duration: 0.95, ease: 'power2.in' },
+					0.12
+				);
+		};
+
+		const onPoke = () => {
+			if (gone) return;
+			reset?.kill();
+			pokes += 1;
+			if (pokes >= POKE_SNAP) {
+				snap();
+				return;
+			}
+			talk.pause(0);
+			gsap.set(wallBubbleEl, { autoAlpha: 0 });
+			wallPokeEl.textContent = POKE_LINES[pokes - 1];
+			gsap.fromTo(
+				wallPokeEl,
+				{ autoAlpha: 0, y: 8, scale: 0.8 },
+				{ autoAlpha: 1, y: 0, scale: 1, duration: 0.25, ease: 'back.out(3)', overwrite: true }
+			);
+			kick?.kill();
+			kick = gsap
+				.timeline()
+				.to(swing, { amp: WALL_KICK[pokes - 1], duration: 0.25, ease: 'power2.out' })
+				.to(swing, { amp: WALL_BASE, duration: 2.6, ease: 'power2.inOut' });
+			reset = gsap.delayedCall(POKE_WINDOW, settle);
+		};
+		wallBodyEl.addEventListener('click', onPoke);
+
+		// Muncul dari tepi kanan layar, tempat palangnya menempel.
+		const show = () => {
+			if (gone) return;
+			enter?.kill();
+			enter = gsap.fromTo(
+				wallEl,
+				{ autoAlpha: 0, xPercent: 100 },
+				{ autoAlpha: 1, xPercent: 0, duration: 0.6, ease: 'back.out(1.5)' }
+			);
+			startSway();
+			talk.restart();
+		};
+		const hide = () => {
+			if (gone) return;
+			enter?.kill();
+			kick?.kill();
+			reset?.kill();
+			pokes = 0;
+			swing.amp = WALL_BASE;
+			stopSway();
+			talk.pause(0);
+			gsap.set([wallEl, wallBubbleEl, wallPokeEl], { autoAlpha: 0 });
+		};
+
+		const io = new IntersectionObserver(
+			([entry]) => (entry.isIntersecting ? show() : hide()),
+			{ threshold: 0.4 }
+		);
+		io.observe(sectionEl);
+
+		return () => {
+			io.disconnect();
+			wallBodyEl.removeEventListener('click', onPoke);
+			stopSway();
+			enter?.kill();
 			kick?.kill();
 			reset?.kill();
 			talk.kill();
@@ -638,6 +828,25 @@
 			</div>
 			<span class="ghactivity__hang-bubble" bind:this={hangBubbleEl}></span>
 			<span class="ghactivity__hang-bubble" bind:this={hangPokeBubbleEl}></span>
+		</div>
+		<div class="ghactivity__wall" bind:this={wallEl} aria-hidden="true">
+			<img class="ghactivity__wall-plate" src="/maskot/wall-plate.webp" alt="" width="640" height="578" draggable="false" />
+			<span class="ghactivity__wall-swing" bind:this={wallSwingEl}>
+				<img
+					class="ghactivity__wall-body"
+					bind:this={wallBodyEl}
+					src="/maskot/wall-body.webp"
+					alt=""
+					width="640"
+					height="578"
+					draggable="false"
+				/>
+				<span class="ghactivity__hang-bits ghactivity__wall-bits" bind:this={wallBitsEl}>
+					{#each [0, 1, 2, 3, 4, 5, 6, 7] as _}<i></i>{/each}
+				</span>
+			</span>
+			<span class="ghactivity__hang-bubble" bind:this={wallBubbleEl}></span>
+			<span class="ghactivity__hang-bubble" bind:this={wallPokeEl}></span>
 		</div>
 		<span class="ghactivity__rip" bind:this={ripEl} aria-hidden="true">RIP🕊️</span>
 		<span class="ghactivity__dots" aria-hidden="true">
@@ -935,6 +1144,45 @@
 		rotate: 45deg;
 	}
 
+	/* Versi mobile: palang menempel di tepi kanan layar; dua lapis (dinding diam, badan berayun) bertumpuk persis. */
+	.ghactivity__wall {
+		display: none;
+		position: absolute;
+		top: 1.6rem;
+		right: -1px;
+		--wall-w: clamp(8.5rem, 42vw, 10.5rem);
+		z-index: 2;
+		width: var(--wall-w);
+		aspect-ratio: 640 / 578;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+	.ghactivity__wall-plate,
+	.ghactivity__wall-swing,
+	.ghactivity__wall-body {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	.ghactivity__wall-plate {
+		z-index: 1;
+	}
+	.ghactivity__wall-swing {
+		z-index: 2;
+	}
+	.ghactivity__wall-body {
+		pointer-events: auto;
+		cursor: pointer;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.ghactivity__wall .ghactivity__wall-bits {
+		left: 92.3%;
+		top: 41%;
+	}
 	.ghactivity__rip {
 		position: absolute;
 		z-index: 3;
@@ -1311,10 +1559,10 @@
 			padding-block: clamp(3rem, 10vh, 4.5rem);
 		}
 		.ghactivity__hang {
-			--hang-w: 6rem;
-			left: auto;
-			/* Geser dari tepi supaya tidak menimpa tombol menu Nav di pojok kanan atas. */
-			right: 4.5rem;
+			display: none;
+		}
+		.ghactivity__wall {
+			display: block;
 		}
 		.ghactivity__hang-bubble {
 			left: auto;
