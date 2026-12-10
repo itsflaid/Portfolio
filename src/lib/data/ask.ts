@@ -22,10 +22,32 @@ export const ASK_UI = {
 		id: 'Hai, aku Fla. Fadil nitip portofolionya ke aku, jadi tanya-tanya aja ya.',
 		en: "Hi, I'm Fla. Fadil left his portfolio in my care, so ask away."
 	},
+	poke: { id: 'Colek Fla', en: 'Poke Fla' },
 	chips: { id: 'Pertanyaan yang bisa dipilih', en: 'Questions you can pick' },
 	placeholder: { id: 'Tulis pertanyaanmu…', en: 'Type your question…' },
 	send: { id: 'Kirim pertanyaan', en: 'Send question' }
 } satisfies Record<string, Text>;
+
+/** Colekan berurutan; setelah yang terakhir, teks diacak dari tengah daftar. Semuanya mengarahkan ke pertanyaan. */
+export const ASK_POKES: Text[] = [
+	{ id: 'Eh, hai! Mau tanya apa tentang Fadil?', en: 'Hey! Want to ask something about Fadil?' },
+	{
+		id: 'Colek-colek aja nih. Coba pilih salah satu pertanyaan di bawah.',
+		en: 'Poking around, huh? Try one of the questions below.'
+	},
+	{
+		id: 'Penasaran sama proyeknya? Tanya aja, aku hafal semuanya.',
+		en: 'Curious about his projects? Just ask, I know them all.'
+	},
+	{
+		id: 'Atau ketik sendiri pertanyaanmu di kolom bawah, nanti aku jawab.',
+		en: 'Or type your own question below and I will answer.'
+	},
+	{
+		id: 'Aku siap kapan aja. Tinggal pilih satu pertanyaan, ya.',
+		en: "I'm ready anytime. Just pick a question."
+	}
+];
 
 export const ASK_PRESETS: AskPreset[] = [
 	{

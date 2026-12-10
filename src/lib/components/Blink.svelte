@@ -59,13 +59,26 @@
 
 	// Dipasang di dalam pembungkus yang ukurannya persis sama dengan gambar, supaya ikut bergerak.
 	// closed = mata tertutup permanen (maskot tidur): kedip dan ikut kursor berhenti.
-	let { pose, closed = false }: { pose: keyof typeof EYES; closed?: boolean } = $props();
+	// nudge: naik setiap kali maskot dicolek; mata berkedip sekali pada tiap kenaikan.
+	let { pose, closed = false, nudge = 0 }: { pose: keyof typeof EYES; closed?: boolean; nudge?: number } = $props();
 
 	let blinking = $state(false);
 	let wraps: HTMLElement[] = [];
 	let looks: HTMLElement[] = [];
 	let pointer: { x: number; y: number } | null = null;
 	let frame = 0;
+
+	let flickTimer: ReturnType<typeof setTimeout>;
+	let lastNudge = 0;
+
+	$effect(() => {
+		if (nudge === lastNudge) return;
+		lastNudge = nudge;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		blinking = true;
+		clearTimeout(flickTimer);
+		flickTimer = setTimeout(() => (blinking = false), 160);
+	});
 
 	function rest() {
 		for (const el of looks) if (el) el.style.translate = '0px 0px';
@@ -131,6 +144,7 @@
 
 		return () => {
 			clearTimeout(timer);
+			clearTimeout(flickTimer);
 			cancelAnimationFrame(frame);
 			window.removeEventListener('pointermove', onMove);
 		};

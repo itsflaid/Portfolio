@@ -4,7 +4,7 @@
 
 	import Blink from '$lib/components/Blink.svelte';
 	import { scrollToTarget } from '$lib/scroll';
-	import { ASK_PRESETS, ASK_UI, type AskLang, type AskLink, type AskPreset } from '$lib/data/ask';
+	import { ASK_POKES, ASK_PRESETS, ASK_UI, type AskLang, type AskLink, type AskPreset } from '$lib/data/ask';
 
 	type Pose = 'idle' | 'think' | 'answer' | 'shrug';
 	type Slot = { side: 'left' | 'right'; y: number; tilt: number };
@@ -30,6 +30,9 @@
 	const GREETING_HOLD_MS = 7000;
 	const HOLD_MS = 10000;
 	const TYPE_TICK_MS = 22;
+	const POKE_HOLD_MS = 3800;
+	const POKE_RESET_MS = 8000;
+	const POKE_HOP_FROM = 3;
 
 	let lang = $state<AskLang>('en');
 	let pose = $state<Pose>('idle');
@@ -42,6 +45,7 @@
 	let links = $state<AskLink[]>([]);
 	// Tombol baru bisa diklik setelah teks selesai diketik, supaya tidak muncul sebelum kalimatnya.
 	let ready = $state(false);
+	let flick = $state(0);
 
 	const asker = $derived<Slot>({
 		side: slot.side === 'right' ? 'left' : 'right',
@@ -53,12 +57,17 @@
 	let sceneEl: HTMLElement;
 	let qEl: HTMLElement;
 	let aEl: HTMLElement;
+	let pokeEl: HTMLElement;
+	let hitEl: HTMLElement;
 
 	let reduceMotion = false;
 	let turn = 0;
 	let greeted = false;
 	let timers: ReturnType<typeof setTimeout>[] = [];
 	let typer: ReturnType<typeof setInterval> | undefined;
+	let pokes = 0;
+	let pokeReset: ReturnType<typeof setTimeout>;
+	let pokeTl: gsap.core.Timeline | undefined;
 
 	function later(fn: () => void, ms: number) {
 		timers.push(setTimeout(fn, ms));
@@ -149,6 +158,57 @@
 		await tick();
 		show(aEl);
 		later(() => hide(aEl), GREETING_HOLD_MS);
+	}
+
+	function wobble(dir: number, hop: boolean) {
+		pokeTl?.kill();
+		const tl = gsap.timeline();
+		if (hop) {
+			tl.to(pokeEl, { y: -8, duration: 0.14, ease: 'power2.out' });
+		}
+		tl.to(pokeEl, {
+			y: 0,
+			scaleY: hop ? 0.92 : 0.94,
+			scaleX: hop ? 1.05 : 1.03,
+			rotation: dir,
+			duration: 0.1,
+			ease: hop ? 'power2.in' : 'power2.out'
+		}).to(pokeEl, { scaleX: 1, scaleY: 1, rotation: 0, duration: 0.75, ease: 'elastic.out(1, 0.35)' });
+		pokeTl = tl;
+	}
+
+	async function poke(e: MouseEvent) {
+		pokes += 1;
+		clearTimeout(pokeReset);
+		pokeReset = setTimeout(() => (pokes = 0), POKE_RESET_MS);
+
+		const box = hitEl.getBoundingClientRect();
+		// Klik dari keyboard tidak punya koordinat; arahnya digilir saja.
+		const side = e.detail === 0 ? (pokes % 2 ? 1 : -1) : (e.clientX - (box.left + box.width / 2)) / (box.width / 2);
+		const dir = (side >= 0 ? -1 : 1) * (1.5 + 1.5 * Math.min(1, Math.abs(side)));
+
+		flick += 1;
+		if (!reduceMotion) wobble(dir, pokes >= POKE_HOP_FROM);
+
+		if (activeId) return;
+		const lines = ASK_POKES;
+		let n = Math.min(pokes, lines.length) - 1;
+		if (pokes > lines.length) {
+			n = 1 + Math.floor(Math.random() * (lines.length - 2));
+			if (lines[n][lang] === aFull) n = n === lines.length - 2 ? 1 : n + 1;
+		}
+
+		stop();
+		turn += 1;
+		slot = SLOTS[turn % SLOTS.length];
+		links = [];
+		aFull = lines[n][lang];
+		aTyped = reduceMotion ? aFull : '';
+		announce = aFull;
+		await tick();
+		show(aEl);
+		if (!reduceMotion) typeInto(aFull);
+		later(() => hide(aEl), POKE_HOLD_MS + (reduceMotion ? 0 : 1300));
 	}
 
 	onMount(() => {
@@ -242,15 +302,18 @@
 
 			<div class="ask__stage">
 				<span class="ask__num" aria-hidden="true">ASK</span>
-				<div class="ask__rise" aria-hidden="true">
-					<div class="ask__breath">
-						{#each POSES as p (p.key)}
-							<div class="ask__pose" class:is-on={pose === p.key}>
-								<img src={p.src} alt="" width="760" height="820" draggable="false" />
-								{#if p.blink}<Blink pose="ask" />{/if}
-							</div>
-						{/each}
+				<div class="ask__rise">
+					<div class="ask__breath" aria-hidden="true">
+						<div class="ask__poke" bind:this={pokeEl}>
+							{#each POSES as p (p.key)}
+								<div class="ask__pose" class:is-on={pose === p.key}>
+									<img src={p.src} alt="" width="760" height="820" draggable="false" />
+									{#if p.blink}<Blink pose="ask" nudge={flick} />{/if}
+								</div>
+							{/each}
+						</div>
 					</div>
+					<button class="ask__hit" type="button" aria-label={ASK_UI.poke[lang]} onclick={poke} bind:this={hitEl}></button>
 				</div>
 			</div>
 		</div>
@@ -358,6 +421,29 @@
 		position: absolute;
 		inset: 0;
 		transform-origin: 50% 100%;
+	}
+	.ask__poke {
+		position: absolute;
+		inset: 0;
+		transform-origin: 50% 100%;
+	}
+	/* Area colek kira-kira seluas badan dan kepala; ruang kosong di sekitar ekor tidak ikut. */
+	.ask__hit {
+		position: absolute;
+		left: 4%;
+		top: 10%;
+		width: 74%;
+		height: 90%;
+		padding: 0;
+		border: 0;
+		border-radius: 42% 42% 8% 8%;
+		background: none;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.ask__hit:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
 	}
 	.ask__pose {
 		position: absolute;
