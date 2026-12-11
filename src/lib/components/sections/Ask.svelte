@@ -4,7 +4,20 @@
 
 	import Blink from '$lib/components/Blink.svelte';
 	import { scrollToTarget } from '$lib/scroll';
-	import { ASK_POKES, ASK_PRESETS, ASK_UI, type AskLang, type AskLink, type AskPreset } from '$lib/data/ask';
+	import {
+		ASK_ERRORS,
+		ASK_LINKS,
+		ASK_MAX_QUESTION,
+		ASK_POKES,
+		ASK_PRESETS,
+		ASK_UI,
+		type AskError,
+		type AskLang,
+		type AskLink,
+		type AskPose,
+		type AskPreset,
+		type AskReply
+	} from '$lib/data/ask';
 
 	type Pose = 'idle' | 'think' | 'answer' | 'shrug';
 	type Slot = { side: 'left' | 'right'; y: number; tilt: number };
@@ -29,6 +42,10 @@
 	const THINK_MS = 850;
 	const GREETING_HOLD_MS = 7000;
 	const HOLD_MS = 10000;
+	// Jawaban AI panjangnya bervariasi, jadi waktu tampilnya ikut jumlah karakter.
+	const HOLD_PER_CHAR_MS = 25;
+	const REQUEST_TIMEOUT_MS = 15000;
+	const HISTORY_TURNS = 3;
 	const TYPE_TICK_MS = 22;
 	const POKE_HOLD_MS = 3800;
 	const POKE_RESET_MS = 8000;
@@ -46,6 +63,12 @@
 	// Tombol baru bisa diklik setelah teks selesai diketik, supaya tidak muncul sebelum kalimatnya.
 	let ready = $state(false);
 	let flick = $state(0);
+	let draft = $state('');
+	let pending = $state(false);
+	// Bahasa bubble bisa beda dari bahasa UI karena jawaban mengikuti bahasa pertanyaan.
+	let bubbleLang = $state<AskLang>('en');
+	let history: { q: string; a: string; sig: string }[] = [];
+	let request: AbortController | undefined;
 
 	const asker = $derived<Slot>({
 		side: slot.side === 'right' ? 'left' : 'right',
@@ -77,6 +100,8 @@
 		timers.forEach(clearTimeout);
 		timers = [];
 		clearInterval(typer);
+		request?.abort();
+		pending = false;
 	}
 
 	function show(el: HTMLElement) {
@@ -120,38 +145,103 @@
 		activeId = null;
 	}
 
-	async function answer(p: AskPreset) {
-		pose = p.pose;
-		aFull = p.a[lang];
+	async function answer(text: string, face: AskPose, nextLinks: AskLink[], holdMs: number) {
+		pose = face;
+		aFull = text;
 		aTyped = reduceMotion ? aFull : '';
-		links = p.links ?? [];
+		links = nextLinks;
 		ready = reduceMotion;
 		announce = aFull;
 		await tick();
 		show(aEl);
 		const typingMs = reduceMotion ? 0 : typeInto(aFull);
 		later(() => (ready = true), typingMs);
-		later(rest, typingMs + HOLD_MS);
+		later(rest, typingMs + holdMs);
 	}
 
-	async function ask(p: AskPreset) {
+	async function openTurn(id: string, question: string) {
 		stop();
 		turn += 1;
 		slot = SLOTS[turn % SLOTS.length];
-		activeId = p.id;
+		activeId = id;
 		pose = 'think';
-		qText = p.q[lang];
+		qText = question;
 		ready = false;
 		hide(aEl);
 		await tick();
 		show(qEl);
-		later(() => answer(p), reduceMotion ? 200 : THINK_MS);
+	}
+
+	async function ask(p: AskPreset) {
+		bubbleLang = lang;
+		await openTurn(p.id, p.q[lang]);
+		later(() => answer(p.a[lang], p.pose, p.links ?? [], HOLD_MS), reduceMotion ? 200 : THINK_MS);
+	}
+
+	// AbortSignal.any/timeout belum ada di Safari lama, jadi batas waktunya dirangkai manual.
+	async function fetchReply(question: string, turnSignal: AbortSignal): Promise<AskReply> {
+		const controller = new AbortController();
+		const abort = () => controller.abort();
+		const timeout = setTimeout(abort, REQUEST_TIMEOUT_MS);
+		turnSignal.addEventListener('abort', abort, { once: true });
+		try {
+			const res = await fetch('/api/ask', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ question, lang, history }),
+				signal: controller.signal
+			});
+			return await res.json();
+		} catch {
+			return { error: 'unavailable' };
+		} finally {
+			clearTimeout(timeout);
+		}
+	}
+
+	async function submit(e: SubmitEvent) {
+		e.preventDefault();
+		const question = draft.trim();
+		if (!question || pending) return;
+
+		// Tutup keyboard di layar sentuh supaya bubble jawaban terlihat.
+		if (window.matchMedia('(pointer: coarse)').matches) (document.activeElement as HTMLElement)?.blur();
+
+		bubbleLang = lang;
+		await openTurn('typed', question);
+		const controller = new AbortController();
+		request = controller;
+		pending = true;
+		announce = ASK_UI.thinking[lang];
+
+		const res = await fetchReply(question, controller.signal);
+		// Pengunjung sudah memilih pertanyaan lain selagi menunggu.
+		if (controller.signal.aborted) return;
+		pending = false;
+
+		if (!('answer' in res)) {
+			const key: AskError = res.error in ASK_ERRORS ? res.error : 'unavailable';
+			const contact = key === 'day' || key === 'unavailable' ? [ASK_LINKS.contact] : [];
+			answer(ASK_ERRORS[key][lang], 'shrug', contact, HOLD_MS);
+			return;
+		}
+
+		draft = '';
+		history = [...history, res.turn].slice(-HISTORY_TURNS);
+		bubbleLang = res.lang;
+		answer(
+			res.answer,
+			res.known ? 'answer' : 'shrug',
+			res.links.map((id) => ASK_LINKS[id]),
+			HOLD_MS + res.answer.length * HOLD_PER_CHAR_MS
+		);
 	}
 
 	async function greet() {
 		if (activeId) return;
 		slot = SLOTS[0];
 		links = [];
+		bubbleLang = lang;
 		aFull = ASK_UI.greeting[lang];
 		aTyped = aFull;
 		announce = aFull;
@@ -202,6 +292,7 @@
 		turn += 1;
 		slot = SLOTS[turn % SLOTS.length];
 		links = [];
+		bubbleLang = lang;
 		aFull = lines[n][lang];
 		aTyped = reduceMotion ? aFull : '';
 		announce = aFull;
@@ -254,11 +345,6 @@
 		e.preventDefault();
 		scrollToTarget(to);
 	}
-
-	// Belum tersambung ke AI + RAG; submit sengaja tidak melakukan apa-apa.
-	function noop(e: SubmitEvent) {
-		e.preventDefault();
-	}
 </script>
 
 <section class="ask" id="ask" lang={lang} aria-labelledby="ask-title" bind:this={sectionEl}>
@@ -280,6 +366,7 @@
 					class:is-left={slot.side === 'left'}
 					class:is-right={slot.side === 'right'}
 					style="--y:{slot.y}%;--tilt:{slot.tilt}deg"
+					lang={bubbleLang}
 					bind:this={aEl}
 				>
 					<span class="ask__ghost" aria-hidden="true">{aFull}</span>
@@ -288,7 +375,7 @@
 						<div class="ask__actions" class:is-ready={ready} aria-hidden={!ready}>
 							{#each links as l (l.to)}
 								<a class="ask__link" href={l.to} tabindex={ready ? 0 : -1} onclick={(e) => go(e, l.to)}>
-									{l.label[lang]}
+									{l.label[bubbleLang]}
 									<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 										<path d="M5 12h14" />
 										<path d="m13 6 6 6-6 6" />
@@ -334,17 +421,19 @@
 			{/each}
 		</div>
 
-		<form class="ask__form ask__fade" style="--i:2" onsubmit={noop}>
+		<form class="ask__form ask__fade" style="--i:2" onsubmit={submit}>
 			<input
 				class="ask__input"
 				type="text"
 				name="question"
 				autocomplete="off"
-				maxlength="200"
+				enterkeyhint="send"
+				maxlength={ASK_MAX_QUESTION}
+				bind:value={draft}
 				placeholder={ASK_UI.placeholder[lang]}
 				aria-label={ASK_UI.placeholder[lang]}
 			/>
-			<button class="ask__send" type="submit" aria-label={ASK_UI.send[lang]}>
+			<button class="ask__send" type="submit" disabled={pending} aria-label={ASK_UI.send[lang]}>
 				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<path d="M12 19V5" />
 					<path d="m5 12 7-7 7 7" />
@@ -656,8 +745,12 @@
 		cursor: pointer;
 		transition: scale 0.2s;
 	}
-	.ask__send:hover {
+	.ask__send:hover:enabled {
 		scale: 1.06;
+	}
+	.ask__send:disabled {
+		opacity: 0.45;
+		cursor: progress;
 	}
 
 	.ask__sr {
