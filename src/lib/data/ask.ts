@@ -7,6 +7,54 @@ type Text = Record<AskLang, string>;
 /** to: '#id' menggulir ke section di halaman ini, selain itu dibuka sebagai halaman. */
 export type AskLink = { label: Text; to: string };
 
+export const ASK_MAX_QUESTION = 200;
+
+/** Model hanya memilih id; tujuan link tidak pernah datang dari model. */
+export const ASK_LINK_IDS = ['about', 'skills', 'projects', 'contact'] as const;
+export type AskLinkId = (typeof ASK_LINK_IDS)[number];
+
+export const ASK_LINKS: Record<AskLinkId, AskLink> = {
+	about: { label: { id: 'Lihat About', en: 'See About' }, to: '#about' },
+	skills: { label: { id: 'Lihat Skills', en: 'See Skills' }, to: '#skills' },
+	projects: { label: { id: 'Buka halaman Projects', en: 'Open Projects page' }, to: '/projects' },
+	contact: { label: { id: 'Ke Contact', en: 'Go to Contact' }, to: '#contact' }
+};
+
+export type AskError = 'minute' | 'day' | 'busy' | 'unavailable' | 'invalid';
+
+export type AskReply =
+	| {
+			answer: string;
+			known: boolean;
+			lang: AskLang;
+			links: AskLinkId[];
+			turn: { q: string; a: string; sig: string };
+	  }
+	| { error: AskError };
+
+export const ASK_ERRORS: Record<AskError, Text> = {
+	minute: {
+		id: 'Pelan-pelan ya, aku masih ngejar. Coba lagi semenit lagi.',
+		en: 'Easy, I am still catching up. Try again in a minute.'
+	},
+	day: {
+		id: 'Jatah tanyamu hari ini sudah habis. Sisanya bisa langsung ke Fadil.',
+		en: "That's all your questions for today. You can take the rest straight to Fadil."
+	},
+	busy: {
+		id: 'Lagi banyak yang tanya, aku istirahat dulu. Coba pertanyaan di bawah ya.',
+		en: 'Too many questions right now, I need a break. Try the ones below.'
+	},
+	unavailable: {
+		id: 'Aku lagi nggak bisa jawab ketikan. Pilih pertanyaan di bawah, atau hubungi Fadil.',
+		en: "I can't answer typed questions right now. Pick one below, or contact Fadil."
+	},
+	invalid: {
+		id: 'Pertanyaannya nggak kebaca. Coba tulis ulang lebih singkat.',
+		en: "I couldn't read that. Try a shorter question."
+	}
+};
+
 export type AskPreset = {
 	id: string;
 	q: Text;
@@ -24,6 +72,7 @@ export const ASK_UI = {
 	},
 	poke: { id: 'Colek Fla', en: 'Poke Fla' },
 	chips: { id: 'Pertanyaan yang bisa dipilih', en: 'Questions you can pick' },
+	thinking: { id: 'Fla sedang berpikir', en: 'Fla is thinking' },
 	placeholder: { id: 'Tulis pertanyaanmu…', en: 'Type your question…' },
 	send: { id: 'Kirim pertanyaan', en: 'Send question' }
 } satisfies Record<string, Text>;
@@ -67,9 +116,7 @@ export const ASK_PRESETS: AskPreset[] = [
 			en: 'A self-taught fullstack developer from East Kalimantan. He started coding in September 2024 while studying Information Systems at UIN Samarinda.'
 		},
 		pose: 'answer',
-		links: [
-			{ label: { id: 'Lihat About', en: 'See About' }, to: '#about' }
-		]
+		links: [ASK_LINKS.about]
 	},
 	{
 		id: 'stack',
@@ -79,9 +126,7 @@ export const ASK_PRESETS: AskPreset[] = [
 			en: 'Frontend: React, Next.js, SvelteKit, Vue and TypeScript. Backend and data: Node.js, Prisma, PostgreSQL, Supabase, plus Laravel. He also often wires LLM APIs into his projects.'
 		},
 		pose: 'answer',
-		links: [
-			{ label: { id: 'Lihat Skills', en: 'See Skills' }, to: '#skills' }
-		]
+		links: [ASK_LINKS.skills]
 	},
 	{
 		id: 'projects',
@@ -91,9 +136,7 @@ export const ASK_PRESETS: AskPreset[] = [
 			en: 'Quite a few: developer tools like DevMap and OpenTask, fullstack apps like ChatMe, DevNote and Kasbon.in, plus competition and coursework projects. The full list is in the Projects section.'
 		},
 		pose: 'answer',
-		links: [
-			{ label: { id: 'Buka halaman Projects', en: 'Open Projects page' }, to: '/projects' }
-		]
+		links: [ASK_LINKS.projects]
 	},
 	{
 		id: 'contact',
@@ -103,20 +146,16 @@ export const ASK_PRESETS: AskPreset[] = [
 			en: `Email is the fastest: ${SITE.email}. His LinkedIn and Instagram are in the Contact section below.`
 		},
 		pose: 'answer',
-		links: [
-			{ label: { id: 'Ke Contact', en: 'Go to Contact' }, to: '#contact' }
-		]
+		links: [ASK_LINKS.contact]
 	},
 	{
 		id: 'open',
 		q: { id: 'Fadil lagi buka kerja sama?', en: 'Is Fadil open to work?' },
 		a: {
-			id: 'Waduh, itu di luar yang aku tahu. Tanya langsung ke Fadil aja ya, lewat Contact di bawah.',
-			en: "Hmm, that's beyond what I know. Best to ask Fadil directly through Contact below."
+			id: 'Iya, Fadil terbuka untuk kerja dan proyek freelance. Detailnya langsung ngobrol sama dia lewat Contact ya.',
+			en: 'Yes, Fadil is open to work and freelance projects. Talk through the details with him via Contact.'
 		},
-		pose: 'shrug',
-		links: [
-			{ label: { id: 'Ke Contact', en: 'Go to Contact' }, to: '#contact' }
-		]
+		pose: 'answer',
+		links: [ASK_LINKS.contact]
 	}
 ];
