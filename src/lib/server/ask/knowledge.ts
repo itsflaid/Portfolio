@@ -14,6 +14,7 @@ const CORE = [
 	`Self-taught fullstack developer. Started coding in September 2024. Studies Information Systems (S1) at UIN Sultan Aji Muhammad Idris Samarinda.`,
 	`Builds from real-world problems he runs into and likes turning them into products he can use himself.`,
 	`Collaboration: Fadil is open to job and freelance opportunities. Details are discussed through the contact channels. No rates, prices, schedules or availability dates are published.`,
+	`Personal: favorite color navy blue. Favorite food bubur kacang hijau (mung bean porridge) with extra durian. Drinks plain water, nothing fancy. Hobby: watching anime and films. Favorite anime: Eighty-Six (86). Favorite films: survival, apocalypse, zombie, horror and thriller. Music: no fixed taste or genre. Games: no longer plays, used to play Free Fire and Mobile Legends. Favorite animals: cats, crows and eagles. Anything personal not listed here is unknown: say you do not know.`,
 	`Contact: email ${SITE.email}, LinkedIn ${SITE.linkedin}, Instagram ${SITE.instagram}, GitHub ${SITE.github}.`,
 	`Skills: ${skillGroups.map((g) => `${g.label}: ${g.items.map((i) => i.name).join(', ')}`).join('. ')}.`,
 	`Education and experience: ${entries.map((e) => `${e.title}, ${e.org} (${e.date})`).join('; ')}.`,

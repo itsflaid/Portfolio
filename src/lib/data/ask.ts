@@ -149,6 +149,15 @@ export const ASK_PRESETS: AskPreset[] = [
 		links: [ASK_LINKS.contact]
 	},
 	{
+		id: 'hobby',
+		q: { id: 'Fadil suka apa selain ngoding?', en: 'What does Fadil like besides coding?' },
+		a: {
+			id: 'Nonton anime dan film, terutama survival, zombie, horor, dan thriller. Anime favoritnya Eighty-Six. Makanan favorit: bubur kacang hijau extra durian.',
+			en: 'Watching anime and films, mostly survival, zombie, horror and thrillers. His favorite anime is Eighty-Six. Favorite food: mung bean porridge with extra durian.'
+		},
+		pose: 'answer'
+	},
+	{
 		id: 'open',
 		q: { id: 'Fadil lagi buka kerja sama?', en: 'Is Fadil open to work?' },
 		a: {
