@@ -113,6 +113,7 @@
 		<a href="#projects" onclick={(e) => go(e, '#projects')}>Projects</a>
 		<a href="#skills" onclick={(e) => go(e, '#skills')}>Skills</a>
 		<a href="#contact" onclick={(e) => go(e, '#contact')}>Contact</a>
+		<a class="nav__cta" href="#ask" onclick={(e) => go(e, '#ask')}>Ask</a>
 	</div>
 	<button
 		class="nav__burger"
@@ -197,6 +198,7 @@
 	}
 	.nav__links {
 		display: flex;
+		align-items: center;
 		gap: clamp(1rem, 2.2vw, 2rem);
 	}
 	.nav__links a {
@@ -219,6 +221,25 @@
 	.nav__links a:hover::after {
 		transform: scaleX(1);
 		transform-origin: left;
+	}
+	.nav__links a.nav__cta {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.42rem 1.1rem;
+		border: 1.5px solid currentColor;
+		border-radius: 99px;
+		line-height: 1;
+		transition:
+			background-color 0.25s ease,
+			color 0.25s ease;
+	}
+	.nav__links a.nav__cta::after {
+		display: none;
+	}
+	.nav__links a.nav__cta:hover,
+	.nav__links a.nav__cta:focus-visible {
+		background: #ffffff;
+		color: #000000;
 	}
 	.nav__burger {
 		display: none;
