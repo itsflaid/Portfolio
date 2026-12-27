@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
+	import { siSvelte, siTypescript } from 'simple-icons';
 
 	import Blink from '$lib/components/Blink.svelte';
 	import { scrollToTarget } from '$lib/scroll';
@@ -34,9 +35,10 @@
 	// x: jarak dari tengah dalam kelipatan lebar maskot. Yang far: false tetap tampil di HP.
 	const GEMS = [
 		{ x: -0.62, y: 22, size: 1, solid: false, far: false },
-		{ x: -0.82, y: 62, size: 0.6, solid: true, far: true },
+		{ x: -0.8, y: 54, size: 1.6, solid: false, far: false, icon: siTypescript.path },
 		{ x: 0.6, y: 12, size: 0.65, solid: true, far: false },
-		{ x: 0.74, y: 44, size: 2, solid: false, far: false, logo: true },
+		{ x: 0.74, y: 36, size: 2, solid: false, far: false, logo: true },
+		{ x: 0.8, y: 68, size: 1.6, solid: false, far: false, icon: siSvelte.path },
 		{ x: -0.52, y: 74, size: 0.5, solid: false, far: false }
 	];
 
@@ -411,6 +413,8 @@
 						<span class="ask__float">
 							{#if g.logo}
 								<img class="ask__logo" src="/logo/logo-mark.png" alt="" width="239" height="279" draggable="false" />
+							{:else if g.icon}
+								<svg class="ask__icon" viewBox="0 0 24 24" fill="currentColor"><path d={g.icon} /></svg>
 							{:else}
 								<span class="ask__diamond"></span>
 							{/if}
@@ -532,7 +536,7 @@
 	}
 	.ask__gem {
 		position: absolute;
-		left: calc(50% + var(--w) * var(--x));
+		left: clamp(0.9rem, 50% + var(--w) * var(--x), 100% - 0.9rem);
 		top: var(--y);
 		width: calc(var(--size) * 0.055 * var(--s));
 		aspect-ratio: 1;
@@ -546,6 +550,12 @@
 	}
 	.ask__float:has(.ask__diamond) {
 		scale: 0.8 1.12;
+	}
+	.ask__icon {
+		display: block;
+		width: 100%;
+		height: 100%;
+		rotate: -8deg;
 	}
 	.ask__logo {
 		display: block;
