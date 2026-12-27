@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { gsap } from 'gsap';
+	import { siSvelte, siTypescript } from 'simple-icons';
 
 	import Blink from '$lib/components/Blink.svelte';
 	import { scrollToTarget } from '$lib/scroll';
@@ -29,6 +30,16 @@
 		{ key: 'think', src: '/maskot/ask-think.webp', blink: false },
 		{ key: 'answer', src: '/maskot/ask-answer.webp', blink: true },
 		{ key: 'shrug', src: '/maskot/ask-shrug.webp', blink: false }
+	];
+
+	// x: jarak dari tengah dalam kelipatan lebar maskot. Yang far: false tetap tampil di HP.
+	const GEMS = [
+		{ x: -0.62, y: 22, size: 1, solid: false, far: false },
+		{ x: -0.8, y: 54, size: 1.6, solid: false, far: false, icon: siTypescript.path },
+		{ x: 0.6, y: 12, size: 0.65, solid: true, far: false },
+		{ x: 0.74, y: 36, size: 2, solid: false, far: false, logo: true },
+		{ x: 0.8, y: 68, size: 1.6, solid: false, far: false, icon: siSvelte.path },
+		{ x: -0.52, y: 74, size: 0.5, solid: false, far: false }
 	];
 
 	// Posisi bubble jawaban bergilir; pertanyaan selalu di sisi seberang dan sedikit lebih rendah.
@@ -349,7 +360,7 @@
 
 <section class="ask" id="ask" lang={lang} aria-labelledby="ask-title" bind:this={sectionEl}>
 	<div class="ask__inner">
-		<div class="ask__scene" bind:this={sceneEl}>
+		<div class="ask__scene" class:is-thinking={pose === 'think'} bind:this={sceneEl}>
 			<div class="ask__talk">
 				<p
 					class="ask__bubble ask__bubble--you"
@@ -389,6 +400,27 @@
 
 			<div class="ask__stage">
 				<span class="ask__num" aria-hidden="true">ASK</span>
+				<div class="ask__floor ask__fade" style="--i:0" aria-hidden="true"></div>
+				<div class="ask__shadow ask__fade" style="--i:0" aria-hidden="true"></div>
+				{#each GEMS as g, i (i)}
+					<span
+						class="ask__gem ask__fade"
+						class:is-solid={g.solid}
+						class:is-far={g.far}
+						style="--i:{i * 0.5};--x:{g.x};--y:{g.y}%;--s:{g.size};--n:{i}"
+						aria-hidden="true"
+					>
+						<span class="ask__float">
+							{#if g.logo}
+								<img class="ask__logo" src="/logo/logo-mark.png" alt="" width="239" height="279" draggable="false" />
+							{:else if g.icon}
+								<svg class="ask__icon" viewBox="0 0 24 24" fill="currentColor"><path d={g.icon} /></svg>
+							{:else}
+								<span class="ask__diamond"></span>
+							{/if}
+						</span>
+					</span>
+				{/each}
 				<div class="ask__rise">
 					<div class="ask__breath" aria-hidden="true">
 						<div class="ask__poke" bind:this={pokeEl}>
@@ -479,13 +511,72 @@
 	.ask__stage {
 		position: relative;
 		width: 100%;
-		height: var(--size);
+		--floor: 8px;
+		height: calc(var(--size) + var(--floor));
 		overflow: hidden;
+	}
+	.ask__floor {
+		position: absolute;
+		left: 50%;
+		bottom: var(--floor);
+		translate: -50% 0;
+		width: min(100%, calc(var(--w) * 2.2));
+		height: 1.5px;
+		background: linear-gradient(to right, transparent, var(--black) 30%, var(--black) 70%, transparent);
+	}
+	.ask__shadow {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		translate: -50% 0;
+		width: calc(var(--w) * 0.72);
+		height: calc(var(--floor) * 2);
+		border-radius: 50%;
+		background: rgb(0 0 0 / 0.16);
+	}
+	.ask__gem {
+		position: absolute;
+		left: clamp(0.9rem, 50% + var(--w) * var(--x), 100% - 0.9rem);
+		top: var(--y);
+		width: calc(var(--size) * 0.055 * var(--s));
+		aspect-ratio: 1;
+		margin-left: calc(var(--size) * -0.028 * var(--s));
+	}
+	.ask__float,
+	.ask__diamond {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	.ask__float:has(.ask__diamond) {
+		scale: 0.8 1.12;
+	}
+	.ask__icon {
+		display: block;
+		width: 100%;
+		height: 100%;
+		rotate: -8deg;
+	}
+	.ask__logo {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		rotate: 8deg;
+		user-select: none;
+	}
+	.ask__diamond {
+		box-sizing: border-box;
+		border: 2px solid var(--black);
+		rotate: 45deg;
+	}
+	.is-solid .ask__diamond {
+		background: var(--black);
 	}
 	.ask__num {
 		position: absolute;
 		left: 50%;
-		bottom: 0;
+		bottom: var(--floor);
 		/* Letter-spacing negatif ikut terhitung setelah huruf terakhir, jadi glyph tampak ~0.027em lebih ke kanan dari pusat (diukur). */
 		translate: calc(-50% - 0.027em) 0;
 		font-family: var(--ff-body);
@@ -500,7 +591,7 @@
 	.ask__rise {
 		position: absolute;
 		left: 50%;
-		bottom: 0;
+		bottom: var(--floor);
 		/* Pusat massa sprite di ~44% lebarnya (ekor menjulur ke kanan); digeser 3% agar kepala dan badan terasa di tengah. */
 		translate: -47% 0;
 		height: var(--size);
@@ -763,6 +854,12 @@
 		white-space: nowrap;
 	}
 
+	@media (max-width: 640px) {
+		.ask__gem.is-far {
+			display: none;
+		}
+	}
+
 	/* Mobile: seluruh section harus muat satu layar (100svh) supaya mengetik tidak perlu scroll dulu.
 	   Anggaran tinggi non-maskot ≈ 26rem (padding, zona bubble, judul, chip, input); sisanya jadi ukuran maskot. */
 	@media (max-width: 640px) {
@@ -770,7 +867,7 @@
 			padding: 4.6rem var(--gutter) 1rem;
 		}
 		.ask__scene {
-			--size: clamp(9.5rem, min(62vw, calc(100svh - 26.5rem)), 17rem);
+			--size: clamp(9.5rem, min(62vw, calc(100svh - 27rem)), 17rem);
 		}
 		/* Tidak ada ruang di samping maskot: bubble ditumpuk di atasnya. Tinggi dipatok; yang lebih tinggi meluap ke atas (flex-end) sehingga elemen di bawah tidak bergeser. */
 		.ask__talk {
@@ -873,6 +970,35 @@
 		@keyframes ask-breathe {
 			50% {
 				transform: scaleY(1.016);
+			}
+		}
+
+		.ask__float {
+			animation: ask-float 4.2s ease-in-out calc(var(--n) * -0.9s) infinite paused;
+		}
+		@keyframes ask-float {
+			50% {
+				translate: 0 -9px;
+			}
+		}
+		.ask__shadow {
+			animation: ask-shade 3.4s ease-in-out infinite paused;
+		}
+		@keyframes ask-shade {
+			50% {
+				scale: 0.94 1;
+			}
+		}
+		:global(.ask.is-in) .ask__float,
+		:global(.ask.is-in) .ask__shadow {
+			animation-play-state: running;
+		}
+		.is-thinking .ask__diamond {
+			animation: ask-spin 0.85s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+		}
+		@keyframes ask-spin {
+			to {
+				rotate: 405deg;
 			}
 		}
 
