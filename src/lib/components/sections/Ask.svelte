@@ -36,7 +36,7 @@
 		{ x: -0.62, y: 22, size: 1, solid: false, far: false },
 		{ x: -0.82, y: 62, size: 0.6, solid: true, far: true },
 		{ x: 0.6, y: 12, size: 0.65, solid: true, far: false },
-		{ x: 0.74, y: 46, size: 1.15, solid: false, far: true },
+		{ x: 0.74, y: 44, size: 2, solid: false, far: false, logo: true },
 		{ x: -0.52, y: 74, size: 0.5, solid: false, far: false }
 	];
 
@@ -408,7 +408,13 @@
 						style="--i:{i * 0.5};--x:{g.x};--y:{g.y}%;--s:{g.size};--n:{i}"
 						aria-hidden="true"
 					>
-						<span class="ask__float"><span class="ask__diamond"></span></span>
+						<span class="ask__float">
+							{#if g.logo}
+								<img class="ask__logo" src="/logo/logo-mark.png" alt="" width="239" height="279" draggable="false" />
+							{:else}
+								<span class="ask__diamond"></span>
+							{/if}
+						</span>
 					</span>
 				{/each}
 				<div class="ask__rise">
@@ -538,8 +544,16 @@
 		width: 100%;
 		height: 100%;
 	}
-	.ask__float {
+	.ask__float:has(.ask__diamond) {
 		scale: 0.8 1.12;
+	}
+	.ask__logo {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		rotate: 8deg;
+		user-select: none;
 	}
 	.ask__diamond {
 		box-sizing: border-box;
