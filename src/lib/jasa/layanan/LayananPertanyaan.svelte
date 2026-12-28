@@ -1,158 +1,161 @@
 <script lang="ts">
 	import { planAnchor } from '$lib/data/jasa';
 	import { services } from '$lib/data/layanan';
+	import { reveal } from '../reveal';
+	import LayananSketsa from './LayananSketsa.svelte';
 </script>
 
-<section class="lay jz-section" id="layanan" aria-labelledby="layanan-title">
-	<div class="jz-wrap split">
-		<header class="side">
-			<h2 class="side__title jz-title" id="layanan-title">Usahamu butuh yang mana?</h2>
-			<p class="jz-lede">
-				Mulai dari masalah yang kamu rasakan, bukan dari daftar fitur. Jawabannya ada tiga, dan
-				harganya jelas sejak awal.
-			</p>
-			<p class="side__note">
-				Setelah kita bicara, kamu menerima estimasi tertulis sebelum pengerjaan dimulai.
-			</p>
-		</header>
+<section class="lay jz-section jz-wrap" id="layanan" aria-labelledby="layanan-title">
+	<header class="head" use:reveal>
+		<h2 class="jz-title" id="layanan-title">Usahamu butuh yang mana?</h2>
+		<p class="jz-lede">Pilih masalah yang paling terasa. Rincian dan harganya ada di bawah.</p>
+	</header>
 
-		<ul class="list">
-			{#each services as s (s.name)}
-				<li class="item">
+	<ul class="list">
+		{#each services as s, i (s.name)}
+			<li class="item" use:reveal>
+				<div class="item__text">
 					<h3 class="item__q">{s.question}</h3>
-
-					<div class="item__a">
-						<div class="item__top">
-							<p class="item__name">{s.name}</p>
-							<p class="item__price">{s.priceNote}</p>
-						</div>
-
-						<p class="item__outcome">{s.outcome}</p>
-
-						<ul class="item__list">
-							{#each s.items as it}
-								<li>{it}</li>
-							{/each}
-						</ul>
-
-						<p class="item__shift">Harga bergeser menurut {s.shifts.join(', ')}.</p>
-
-						<a class="jz-btn" href={`#${planAnchor(s.name)}`}>Lihat paket dan harga</a>
-					</div>
-				</li>
-			{/each}
-		</ul>
-	</div>
+					<p class="item__outcome">{s.outcome}</p>
+					<a class="pick" href={`#${planAnchor(s.name)}`}>
+						<span class="pick__name">{s.name}</span>
+						<span class="pick__price">{s.priceNote}</span>
+						<span class="pick__go">
+							Lihat rincian
+							<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
+								<path
+									d="M12 5v14m-6-6 6 6 6-6"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</span>
+					</a>
+				</div>
+				<LayananSketsa kind={i} />
+			</li>
+		{/each}
+	</ul>
 </section>
 
 <style>
-	.split {
+	.head {
 		display: grid;
-		gap: clamp(2.5rem, 6vw, 4rem);
+		gap: 1rem;
+		margin-bottom: clamp(2rem, 4vw, 3.5rem);
 	}
 	@media (min-width: 64rem) {
-		.split {
-			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-			gap: clamp(3rem, 6vw, 6rem);
-			align-items: start;
+		.head {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+			align-items: end;
+			gap: 3rem;
 		}
-	}
-
-	.side {
-		display: grid;
-		gap: 1.25rem;
-		align-content: start;
-	}
-	@media (min-width: 64rem) {
-		.side {
-			position: sticky;
-			top: calc(var(--jz-header) + 2.5rem);
-		}
-	}
-	.side__title {
-		font-size: clamp(2.3rem, 4.4vw, 4rem);
-	}
-	.side__note {
-		padding-top: 1.25rem;
-		border-top: 1px solid var(--jz-rule-strong);
-		max-width: 28rem;
-		font-size: 0.95rem;
-		color: var(--jz-muted);
 	}
 
 	.item {
 		display: grid;
 		gap: 1.5rem;
-		padding: clamp(1.5rem, 3vw, 2.25rem) 0 clamp(2.25rem, 4vw, 3.25rem);
+		padding-block: 2rem;
 		border-top: 2px solid var(--jz-ink);
 	}
 	.item:last-child {
-		border-bottom: 1px solid var(--jz-rule-strong);
+		padding-bottom: 0;
+	}
+	@media (min-width: 52rem) {
+		.item {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: clamp(2rem, 6vw, 5rem);
+			padding-block: 2.5rem;
+		}
+	}
+	.item__text {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1rem;
+	}
+	/* Di HP ilustrasi naik ke antara penjelasan dan harga. */
+	@media (max-width: 51.999rem) {
+		.item {
+			gap: 1rem;
+		}
+		.item__text {
+			display: contents;
+		}
+		.item :global(.stage) {
+			order: 1;
+		}
+		.pick {
+			order: 2;
+		}
 	}
 	.item__q {
-		font-size: clamp(1.7rem, 3.2vw, 2.7rem);
-		line-height: 1.05;
-		letter-spacing: -0.045em;
-	}
-	.item__a {
-		display: grid;
-		gap: 1.1rem;
-	}
-	.item__a > :not(.item__top) {
-		max-width: 38rem;
-	}
-	.item__top {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 0.25rem 1.5rem;
-	}
-	.item__name {
-		font-size: 1.15rem;
-		font-weight: 700;
-		letter-spacing: -0.02em;
-		color: var(--jz-ink);
-	}
-	.item__price {
-		font-weight: 500;
-		color: var(--jz-ink);
-		white-space: nowrap;
+		max-width: 18ch;
+		font-size: clamp(1.75rem, 3.6vw, 2.9rem);
+		line-height: 1.06;
 	}
 	.item__outcome {
+		max-width: 32rem;
 		font-size: 1.1rem;
 		line-height: 1.5;
 	}
-	.item__list {
+
+	.pick {
 		display: grid;
-		gap: 0.5rem 2rem;
+		grid-template-columns: 1fr auto;
+		gap: 0.15rem 1.5rem;
+		align-self: stretch;
+		margin-top: auto;
+		padding: 1rem 1.25rem;
+		border: 1px solid var(--jz-rule-strong);
+		border-radius: var(--jz-radius);
+		background: var(--jz-surface);
+		transition:
+			background 150ms ease,
+			color 150ms ease,
+			border-color 150ms ease;
 	}
-	@media (min-width: 48rem) {
-		.item__list {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	.item__list li {
-		position: relative;
-		padding-left: 1.25rem;
-		font-size: 0.92rem;
-		line-height: 1.45;
-	}
-	.item__list li::before {
-		content: '';
-		position: absolute;
-		left: 0;
-		top: 0.58em;
-		width: 0.4rem;
-		height: 0.4rem;
-		background: var(--jz-ink);
-	}
-	.item__shift {
-		font-size: 0.9rem;
+	.pick__name {
+		font-size: 0.95rem;
 		color: var(--jz-muted);
 	}
-	.item__a :global(.jz-btn) {
-		justify-self: start;
-		margin-top: 0.4rem;
+	.pick__price {
+		grid-column: 1;
+		color: var(--jz-ink);
+		font-size: 1.35rem;
+		font-weight: 700;
+		letter-spacing: -0.03em;
+		line-height: 1.25;
+	}
+	.pick__go {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--jz-ink);
+		font-size: 0.9rem;
+		font-weight: 500;
+	}
+	@media (max-width: 24rem) {
+		.pick__go {
+			font-size: 0;
+		}
+		.pick__go svg {
+			width: 1.25rem;
+			height: 1.25rem;
+		}
+	}
+	.pick:hover,
+	.pick:focus-visible {
+		border-color: var(--jz-ink);
+		background: var(--jz-ink);
+	}
+	.pick:hover span,
+	.pick:focus-visible span {
+		color: #fff;
 	}
 </style>
