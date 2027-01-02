@@ -297,6 +297,35 @@
 						scrollTrigger: { trigger: q('.intro__text')[0], start: 'top 76%', end: 'bottom 55%', scrub: true }
 					}
 				);
+
+				// Bukan scrub: tiap blok main utuh saat masuk layar, dan mundur lagi kalau digulir balik.
+				const enter = (trigger: Element, start = 'top 88%') =>
+					gsap.timeline({
+						defaults: { ease: 'power3.out', duration: 0.7 },
+						scrollTrigger: { trigger, start, toggleActions: 'play none none reverse' }
+					});
+				const one = (selector: string) => q(selector)[0] as HTMLElement;
+
+				enter(one('.final__mark'))
+					.from(one('.final__mark'), { autoAlpha: 0, scale: 0, rotation: -180, ease: 'back.out(2)' })
+					.from(q('.beat__in'), { yPercent: 110, stagger: 0.16 }, 0.1)
+					.from(one('.final__copy > p'), { autoAlpha: 0, y: 24 }, 0.55)
+					.from(one('.final__copy button'), { autoAlpha: 0, x: -20 }, 0.7);
+
+				(q('dl div') as HTMLElement[]).forEach((row) => {
+					enter(row, 'top 92%')
+						.from(row.querySelector('dt'), { autoAlpha: 0, x: -24 })
+						.from(row.querySelector('dd'), { autoAlpha: 0, y: 18 }, 0.1);
+				});
+
+				enter(one('.panel'), 'top 82%')
+					.from(q('.panel__chrome'), { autoAlpha: 0, y: 32, stagger: 0.1 })
+					.from(
+						q('.slot'),
+						{ autoAlpha: 0, y: 40, scale: 0.85, rotation: (i) => (i % 3 - 1) * 5, stagger: 0.08, ease: 'back.out(1.4)' },
+						0.2
+					)
+					.from(buddyEl, { autoAlpha: 0, scale: 0.4, transformOrigin: '50% 100%', ease: 'back.out(2)' }, 0.75);
 			}
 		);
 
@@ -375,7 +404,11 @@
 		<div class="final">
 			<div class="final__copy">
 				<span class="final__mark">{@render icon('spark')}</span>
-				<h2>Learn it, build it, ship it.</h2>
+				<h2>
+					{#each ['Learn it,', 'build it,', 'ship it.'] as beat}
+						<span class="beat"><span class="beat__in">{beat}</span></span>{' '}
+					{/each}
+				</h2>
 				<p>I study Information Systems and learn the rest by building things and using them myself.</p>
 				<button type="button" onclick={openResumeModal}>Resume <span aria-hidden="true">→</span></button>
 				<dl>
@@ -616,6 +649,17 @@
 		line-height: 1.05;
 		letter-spacing: -0.035em;
 		text-wrap: balance;
+	}
+	/* Topeng untuk judul yang naik per frasa; padding menjaga ekor huruf tidak terpotong. */
+	.beat {
+		display: inline-block;
+		overflow: hidden;
+		padding-bottom: 0.14em;
+		margin-bottom: -0.14em;
+		vertical-align: top;
+	}
+	.beat__in {
+		display: inline-block;
 	}
 	.final__copy > p {
 		max-width: 30rem;
